@@ -10,11 +10,11 @@ from pathlib import Path
 import pytest
 
 from office_monitor.history import History
-from office_monitor.readings import Reading
+from office_monitor.readings import Reading, dew_point_f
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ("start_local,start_utc,readings,temp_avg_f,temp_min_f,temp_max_f,"
-          "rh_avg,rh_min,rh_max")
+          "rh_avg,rh_min,rh_max,dew_avg_f,dew_min_f,dew_max_f")
 DAY = date(2027, 3, 1)
 
 
@@ -54,15 +54,18 @@ def rows(history, tmp_path, start=DAY, end=DAY):
 
 
 def test_exact_csv_content(history, tmp_path):
-    for offset, temp, rh in [(0, 70, 40), (10, 71, 41), (20, 74, 45.5)]:
-        history.add(Reading(BASE + offset, temp, rh))
+    values = [(70, 40), (71, 41), (74, 45.5)]
+    dew = [dew_point_f(temp, rh) for temp, rh in values]
+    for i, (temp, rh) in enumerate(values):
+        history.add(Reading(BASE + 10 * i, temp, rh))
     history.flush()
     path, count = history.export_csv(DAY, DAY, tmp_path / "a" / "b")
     assert path.name == "office_2027-03-01_to_2027-03-01.csv"
     assert count == 1
     assert path.read_bytes() == (
         HEADER + "\r\n2027-03-01 09:10:00,2027-03-01T15:10:00Z,3,"
-        "71.67,70.00,74.00,42.17,40.00,45.50\r\n").encode()
+        "71.67,70.00,74.00,42.17,40.00,45.50,%.2f,%.2f,%.2f\r\n"
+        % (sum(dew) / 3, min(dew), max(dew))).encode()
     assert os.listdir(str(path.parent)) == [path.name]
 
 
@@ -210,3 +213,78 @@ def test_records_survive_sigkill(tmp_path):
     db.close()
     assert len(starts) >= 20
     assert starts == [int(BASE) + i * 600 for i in range(len(starts))]
+
+
+OLD_COLUMNS = ("start INTEGER NOT NULL, readings INTEGER NOT NULL, "
+               "temp_avg_f REAL NOT NULL, temp_min_f REAL NOT NULL, "
+               "temp_max_f REAL NOT NULL, rh_avg REAL NOT NULL, "
+               "rh_min REAL NOT NULL, rh_max REAL NOT NULL")
+DEW = ["dew_avg_f", "dew_min_f", "dew_max_f"]
+
+
+def old_database(path, added=()):
+    """A database from before dew point was stored, with one record."""
+    db = sqlite3.connect(str(path))
+    with db:
+        db.execute("CREATE TABLE records (%s)" % OLD_COLUMNS)
+        db.execute("CREATE INDEX records_start ON records (start)")
+        db.execute("INSERT INTO records VALUES (?, 60, 70, 69, 71, 40, 39, 41)",
+                   (int(BASE),))
+        for name in added:
+            db.execute("ALTER TABLE records ADD COLUMN %s REAL" % name)
+    db.close()
+
+
+def columns(path):
+    db = sqlite3.connect(str(path))
+    result = [row[1] for row in db.execute("PRAGMA table_info(records)")]
+    db.close()
+    return result
+
+
+@pytest.mark.parametrize("added", [(), DEW[:1], DEW[:2], DEW])
+def test_older_database_is_upgraded(tmp_path, added):
+    path = tmp_path / "history.db"
+    old_database(path, added)
+    History(path).close()
+    h = History(path)  # opening again changes nothing
+    h.add(Reading(BASE + 600, 70, 40))
+    h.flush()
+    old, new = rows(h, tmp_path)
+    h.close()
+    assert old[2:] == ["60", "70.00", "69.00", "71.00", "40.00", "39.00", "41.00",
+                       "", "", ""]
+    assert new[-3:] == ["%.2f" % dew_point_f(70, 40)] * 3
+    History(tmp_path / "new.db").close()
+    assert columns(path) == columns(tmp_path / "new.db")
+    assert columns(path)[-3:] == DEW
+
+
+def test_interrupted_upgrade_changes_nothing_and_finishes_later(tmp_path, monkeypatch):
+    path = tmp_path / "history.db"
+    old_database(path)
+    before = columns(path)
+    real = sqlite3.connect
+
+    class Interrupted:
+        def __init__(self, db):
+            self.db = db
+
+        def __enter__(self):
+            return self.db.__enter__()
+
+        def __exit__(self, *args):
+            return self.db.__exit__(*args)
+
+        def execute(self, sql, *args):
+            if "ADD COLUMN dew_max_f" in sql:
+                raise sqlite3.OperationalError("interrupted")
+            return self.db.execute(sql, *args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sqlite3, "connect", lambda *a: Interrupted(real(*a)))
+        with pytest.raises(sqlite3.OperationalError):
+            History(path)
+    assert columns(path) == before
+    History(path).close()
+    assert columns(path) == before + DEW

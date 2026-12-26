@@ -11,7 +11,10 @@ from .readings import Reading
 
 PERIOD_SECONDS = 600
 
-_VALUES = "temp_avg_f, temp_min_f, temp_max_f, rh_avg, rh_min, rh_max"
+# Added later, so older databases lack them and their old records leave them empty.
+_DEW_COLUMNS = ("dew_avg_f", "dew_min_f", "dew_max_f")
+_VALUES = ("temp_avg_f, temp_min_f, temp_max_f, rh_avg, rh_min, rh_max, "
+           + ", ".join(_DEW_COLUMNS))
 _CSV_HEADER = ["start_local", "start_utc", "readings"] + _VALUES.split(", ")
 
 
@@ -58,12 +61,20 @@ class History:
         self._db.execute("PRAGMA journal_mode=DELETE")
         self._db.execute("PRAGMA synchronous=EXTRA")
         with self._db:
+            # Explicit, because sqlite3 would otherwise commit each change to the
+            # layout by itself. An interrupted upgrade is redone at the next open.
+            self._db.execute("BEGIN")
             self._db.execute(
                 "CREATE TABLE IF NOT EXISTS records ("
                 "start INTEGER NOT NULL, readings INTEGER NOT NULL, "
                 "temp_avg_f REAL NOT NULL, temp_min_f REAL NOT NULL, "
                 "temp_max_f REAL NOT NULL, rh_avg REAL NOT NULL, "
-                "rh_min REAL NOT NULL, rh_max REAL NOT NULL)")
+                "rh_min REAL NOT NULL, rh_max REAL NOT NULL, "
+                + ", ".join(name + " REAL" for name in _DEW_COLUMNS) + ")")
+            have = {row[1] for row in self._db.execute("PRAGMA table_info(records)")}
+            for name in _DEW_COLUMNS:
+                if name not in have:
+                    self._db.execute("ALTER TABLE records ADD COLUMN %s REAL" % name)
             self._db.execute(
                 "CREATE INDEX IF NOT EXISTS records_start ON records (start)")
 
@@ -71,6 +82,7 @@ class History:
         self._period = start
         self._temp = _Stats()
         self._humidity = _Stats()
+        self._dew = _Stats()
 
     def add(self, reading: Reading) -> None:
         """Add to the current period. Saves the previous period when the period changes,
@@ -86,10 +98,12 @@ class History:
             if reading.ok:
                 self._temp.add(reading.temp_f)
                 self._humidity.add(reading.humidity)
+                self._dew.add(reading.dew_point_f)
 
     def flush(self) -> None:
         """Save the current partial period, if it has good readings, and start afresh."""
-        period, temp, humidity = self._period, self._temp, self._humidity
+        period, temp, humidity, dew = (self._period, self._temp, self._humidity,
+                                       self._dew)
         # Reset first: a failed save is dropped, not retried on every later reading.
         self._start_period(None)
         if not temp.count:
@@ -97,8 +111,9 @@ class History:
         with self._db:
             self._db.execute(
                 "INSERT INTO records (start, readings, " + _VALUES + ") "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (period, temp.count) + temp.summary() + humidity.summary())
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (period, temp.count) + temp.summary() + humidity.summary()
+                + dew.summary())
 
     def close(self) -> None:
         """Flush, then close. Safe to call twice."""
@@ -144,7 +159,8 @@ class History:
                     writer.writerow(
                         [datetime.fromtimestamp(row[0]).strftime("%Y-%m-%d %H:%M:%S"),
                          utc.strftime("%Y-%m-%dT%H:%M:%SZ"), row[1]]
-                        + ["{:.2f}".format(value) for value in row[2:]])
+                        + ["" if value is None else "{:.2f}".format(value)
+                           for value in row[2:]])
                     count += 1
                 out.flush()
                 os.fsync(out.fileno())

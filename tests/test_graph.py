@@ -1,6 +1,7 @@
+import pytest
 from PyQt5.QtCore import QPointF, QRectF
 
-from office_monitor.graph import GraphWidget, fitted_font
+from office_monitor.graph import HUMIDITY, GraphWidget, fitted_font
 from office_monitor.readings import Reading
 from office_monitor.scales import Axis
 
@@ -24,7 +25,7 @@ def lengths(graph, name="temperature"):
 def test_missing_reading_breaks_the_line(qapp):
     graph = make_graph(range(0, 70, 10), failed=(30,))
     assert lengths(graph) == [3, 3]
-    assert lengths(graph, "humidity") == [3, 3]
+    assert lengths(graph, "second") == [3, 3]
 
 
 def test_long_pause_breaks_the_line_but_30_seconds_does_not(qapp):
@@ -35,7 +36,7 @@ def test_long_pause_breaks_the_line_but_30_seconds_does_not(qapp):
 def test_lone_reading_between_gaps_is_a_dot(qapp):
     graph = make_graph([0, 10, 20, 30, 40, 50], failed=(20, 40))
     assert lengths(graph) == [2]
-    assert len(graph.dots["temperature"]) == len(graph.dots["humidity"]) == 2
+    assert len(graph.dots["temperature"]) == len(graph.dots["second"]) == 2
 
 
 def test_points_are_placed_on_the_axes(qapp):
@@ -83,10 +84,31 @@ def test_drawn_pieces_cover_the_whole_line():
     for count in (2, 20, 21, 22, 41, 100):
         widget._clear()
         points = [QPointF(i, i % 7) for i in range(count)]
-        widget._add_run("humidity", points)
+        widget._add_run("second", points)
         drawn = []
-        for piece in widget._pieces["humidity"]:
+        for piece in widget._pieces["second"]:
             assert len(piece) >= 2
             assert not drawn or piece[0] == drawn[-1]
             drawn += [piece[i] for i in range(1 if drawn else 0, len(piece))]
         assert drawn == points
+
+
+def test_dew_point_line_and_labels(qapp):
+    axes = (Axis(70.0, 1.0, 4), Axis(39.5, 0.5, 4))
+    graph = make_graph([0, 1000], axes=axes)
+    reading = Reading(0, 72.0, 40.0)
+    graph.set_data([reading], (0, 1000), axes, dew_point=True)
+    graph.rebuild()
+    assert graph.dots["second"][0].y() == pytest.approx(
+        520 - 480 * (reading.dew_point_f - 39.5) / 2)
+    right = [(text, colour) for x, _, text, colour in graph.axis_labels if x > 960]
+    assert right == [(text, HUMIDITY) for text in
+                     ("39.5°", "40.0°", "40.5°", "41.0°", "41.5°")]
+
+
+def test_negative_dew_point_labels(qapp):
+    graph = make_graph([0])
+    graph.set_data([], (0, 1000), (Axis(70.0, 1.0, 4), Axis(-10.0, 5.0, 4)), True)
+    graph.rebuild()
+    texts = [label[2] for label in graph.axis_labels]
+    assert "-10°" in texts and "-5°" in texts and "0°" in texts and "-0°" not in texts

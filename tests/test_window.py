@@ -2,10 +2,13 @@ import logging
 import sqlite3
 import time
 
-from PyQt5.QtCore import QLockFile
+from PyQt5.QtCore import QLockFile, Qt
 from PyQt5.QtGui import QFontMetricsF
+from PyQt5.QtWidgets import QApplication
 
 from office_monitor import __main__ as main_module
+from office_monitor import scales
+from office_monitor.graph import HUMIDITY, TEMPERATURE, TEXT
 from office_monitor.sensor import SimulatedSensor
 
 
@@ -252,3 +255,143 @@ def test_repeating_errors_show_one_box(qapp):
     first.close()
     fail()
     assert reporter.box is first and not first.isVisible()
+
+
+def items(window):
+    return {item.name: item for item in window.header}
+
+
+def right_labels(window):
+    window.graph.rebuild()
+    return [text for _, _, text, colour in window.graph.axis_labels
+            if colour == HUMIDITY]
+
+
+def test_humidity_view_is_the_default(make_window):
+    window = make_window()
+    window.step(5)
+    shown = items(window)
+    assert window.graph_button.text() == "Graph dew point"
+    assert shown["humidity"].colour == HUMIDITY and shown["dew"].colour == TEXT
+    assert shown["humidity"].x < shown["dew"].x
+    assert "humidity_low" in shown and "dew_low" not in shown
+    assert all(text.endswith("%") for text in right_labels(window))
+
+
+def test_toggle_swaps_the_columns_and_back(make_window):
+    window = make_window()
+    window.step(30)
+    before = list(window.header)
+    window.graph_button.click()
+    shown = items(window)
+    assert window.graph_button.text() == "Graph humidity"
+    assert shown["dew"].colour == HUMIDITY and shown["humidity"].colour == TEXT
+    assert shown["temperature"].colour == TEMPERATURE
+    assert shown["dew"].x < shown["humidity"].x
+    assert shown["dew"].font.pixelSize() > shown["humidity"].font.pixelSize()
+    assert shown["dew_label"].text == "Dew point" and shown["dew"].text.endswith("°F")
+    assert shown["humidity"].text.endswith("%")
+    low, high = window.window_data.dew_point_range()
+    assert shown["dew_low"].text == "Low %.1f" % low
+    assert shown["dew_high"].text == "High %.1f" % high
+    assert "humidity_low" not in shown
+    assert all(text.endswith("°") for text in right_labels(window))
+    assert window._axes == scales.choose_axes(
+        window.window_data.temp_range(), (low, high), dew_point=True)
+    assert len(window.graph.segments["second"][0]) == 30
+
+    window.graph_button.click()
+    assert window.header == before
+    assert window._axes == scales.choose_axes(  # picked afresh
+        window.window_data.temp_range(), window.window_data.humidity_range())
+
+
+def test_toggle_takes_no_sample_and_leaves_the_timing_and_history(make_window, caplog):
+    caplog.set_level(logging.INFO)
+    history = BrokenHistory()
+    window = make_window(history=history)
+    window.step(3)
+    window.grab()
+    QApplication.processEvents()
+    logged = window._timed_updates
+    window._paint_started = 0.0  # as if a paint had been missed
+    window.graph_button.click()
+    window.grab()
+    QApplication.processEvents()
+    assert window._timed_updates == logged
+    assert history.added == 3 and len(window.window_data.readings) == 3
+
+
+def test_toggle_during_a_fault(make_window, clock):
+    sensor = SimulatedSensor(clock=clock.time)
+    window = make_window(sensor)
+    window.step(3)
+    sensor.failing = True
+    window.step(2)
+    banner, message = window.banner, texts(window)["banner"]
+    span = window.graph._data[1]
+    window.graph_button.click()
+    assert window.banner == banner and texts(window)["banner"] == message
+    assert texts(window)["dew"] == texts(window)["humidity"] == "--.-"
+    assert "dew_low" not in texts(window)
+    assert window.graph._data[1] == span
+    assert right_labels(window)[0].endswith("°")
+
+
+def test_toggle_before_any_reading_and_with_no_good_data(make_window, clock):
+    sensor = SimulatedSensor(clock=clock.time)
+    sensor.failing = True
+    window = make_window(sensor)
+    window.graph_button.click()
+    assert window.banner is None and texts(window)["dew_label"] == "Dew point"
+    assert right_labels(window) == ["30°", "35°", "40°", "45°", "50°"]
+    window.step()
+    window.graph_button.click()
+    assert right_labels(window) == ["20%", "30%", "40%", "50%", "60%"]
+    window.graph_button.click()
+    assert right_labels(window) == ["30°", "35°", "40°", "45°", "50°"]
+    assert texts(window)["banner"] == "No reading from the sensor"
+
+
+def test_choice_survives_a_restart(make_window, tmp_path):
+    path = tmp_path / "graph.txt"
+    window = make_window(graph_file=path)
+    assert not window.dew_point and not path.exists()
+    window.graph_button.click()
+    window.close()
+    again = make_window(graph_file=path)
+    assert again.graph_button.text() == "Graph humidity"
+    again.step(2)
+    assert "dew_low" in texts(again)
+    again.graph_button.click()
+    again.close()
+    assert not make_window(graph_file=path).dew_point
+
+
+def test_corrupt_choice_file_is_ignored(make_window, tmp_path):
+    path = tmp_path / "graph.txt"
+    path.write_bytes(b"\xff\x00")
+    assert not make_window(graph_file=path).dew_point
+
+
+def test_unwritable_choice_file_is_logged_and_ignored(make_window, tmp_path, caplog):
+    window = make_window(graph_file=tmp_path / "missing" / "graph.txt")
+    window.step()
+    window.graph_button.click()
+    assert window.dew_point and "dew_low" in texts(window)
+    assert "The graph choice could not be saved" in caplog.text
+    window.step()
+    assert window.history_error is None
+
+
+def test_graph_button_stays_out_of_the_way_of_the_export_dialog(make_window):
+    window = make_window()
+    window.step()
+    assert window.graph_button.focusPolicy() == Qt.NoFocus
+    assert window.graph_button.geometry().getRect() == (1420, 294, 250, 54)
+    window.export_button.click()
+    assert not window.graph_button.isEnabled()
+    window.graph_button.click()
+    assert not window.dew_point
+    window.dialog.reject()
+    assert window.graph_button.isEnabled()

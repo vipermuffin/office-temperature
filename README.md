@@ -90,6 +90,7 @@ sudo date -s "2027-03-01 09:00"
 Then double-click **Office Monitor** on the desktop. If the Pi asks what to do with the file, choose **Execute**. The app does not start by itself.
 
 - The graph starts empty each time and grows to 8 hours.
+- **Graph dew point** switches the graph from humidity to dew point, and the two values trade places. Click **Graph humidity** to switch back. The app remembers your choice.
 - Close the window to stop. This saves the unfinished 10-minute record. Pulling the power loses at most that record.
 - Shut the Pi down from the menu before unplugging it when you can.
 
@@ -100,7 +101,7 @@ Then double-click **Office Monitor** on the desktop. If the Pi asks what to do w
 3. Open the `bootfs` drive, then `office-monitor`, then `exports`.
 4. Copy the CSV file to your Mac, then eject the card.
 
-A record appears once its 10-minute period has ended. Exporting the same dates again replaces the earlier file.
+Each record has the average, low and high of temperature (`temp_`), humidity (`rh_`) and dew point (`dew_`). A record appears once its 10-minute period has ended. Exporting the same dates again replaces the earlier file.
 
 ## Settings
 
@@ -183,6 +184,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m office_monitor
 | App and `settings.ini` | `office-monitor/` on the boot drive (`/boot/firmware/office-monitor` on the Pi) |
 | Exports | `office-monitor/exports/` on the boot drive |
 | History | `~/office-monitor/history.db` on the Pi; the Mac cannot read this part of the card |
+| Graph choice | `~/office-monitor/graph.txt` on the Pi |
 | Log | `~/office-monitor/monitor.log` on the Pi |
 
 Writing the card again erases the history, so export first.

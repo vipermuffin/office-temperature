@@ -87,7 +87,7 @@ The Pi's own blanking option is on/off with a fixed 10 minutes, so it cannot mee
 ## History [H1-H5, H7, O2]
 
 - Stored in `~/office-monitor/history.db` on the main partition.
-- Readings are grouped into 10-minute periods on the clock (:00, :10, :20 and so on). Each finished period becomes one record: start time (UTC), number of readings, and average, minimum and maximum of temperature and humidity. A period with no good readings has no record.
+- Readings are grouped into 10-minute periods on the clock (:00, :10, :20 and so on). Each finished period becomes one record: start time (UTC), number of readings, and average, minimum and maximum of temperature, humidity and dew point. A period with no good readings has no record.
 - A normal exit saves the partial period. A power cut loses at most that period.
 - Each record is written as one fully synced transaction, which protects the database from power cuts and limits card wear to six writes an hour.
 - Restarting within a period creates a second record for it. The reading counts show what happened.
@@ -95,7 +95,7 @@ The Pi's own blanking option is on/off with a fixed 10 minutes, so it cannot mee
 ## Export [H4, H7]
 
 - The dialog offers the dates that have records, defaulting to the last 7 days, and shows the record count.
-- Dates are local and inclusive. Columns: `start_local, start_utc, readings, temp_avg_f, temp_min_f, temp_max_f, rh_avg, rh_min, rh_max`.
+- Dates are local and inclusive. Columns: `start_local, start_utc, readings, temp_avg_f, temp_min_f, temp_max_f, rh_avg, rh_min, rh_max, dew_avg_f, dew_min_f, dew_max_f`.
 - Files go to `office-monitor/exports/` on the boot partition. They are written under a temporary name and then renamed, so a partial file never looks complete.
 - If there is too little free space or the write fails, the dialog says so. The history is not affected.
 

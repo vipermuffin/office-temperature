@@ -118,6 +118,42 @@ def test_no_data():
     assert choose_axes(None, (40, 41), previous) == previous
 
 
+def test_no_data_for_dew_point():
+    t, d = choose_axes(None, None, dew_point=True)
+    assert (t, d) == (Axis(68.0, 2.0, 4), Axis(30.0, 5.0, 4))
+    previous = choose_axes((50, 55), (30, 35), dew_point=True)
+    assert choose_axes(None, None, previous, True) == previous
+
+
+@pytest.mark.parametrize("dew", [(-30.0, -28.0), (-0.3, 0.2), (99.8, 101.0),
+                                 (-70.0, 60.0)])
+def test_dew_point_axis_has_no_percent_limits(dew):
+    t, d = choose_axes((72.0, 73.0), dew, dew_point=True)
+    assert t.intervals == d.intervals
+    assert covers(d, dew[0] - 0.5, dew[1] + 0.5)
+    assert (d.low / d.step).is_integer()
+
+
+def test_dew_point_follows_the_temperature_rules():
+    """The same data gets the same axis on either side."""
+    rng = random.Random(99)
+    previous = None
+    for _ in range(500):
+        low = rng.uniform(-20, 110)
+        data = (low, low + rng.choice([0, rng.random(), rng.uniform(0, 30)]))
+        t, d = choose_axes(data, data, dew_point=True)
+        assert t == d and t.step in TEMP_STEPS
+        previous = choose_axes(data, data, previous, True)
+        assert previous[0] == previous[1]
+
+
+def test_dew_point_hysteresis_uses_half_the_temperature_cushion():
+    first = choose_axes((72.0, 73.0), (40.0, 41.0), dew_point=True)
+    assert (first[1].low, first[1].high) == (39.5, 41.5)
+    assert choose_axes((72.0, 73.0), (40.0, 41.25), first, True) == first
+    assert choose_axes((72.0, 73.0), (40.0, 41.3), first, True) != first
+
+
 @pytest.fixture(autouse=True)
 def chicago():
     old = os.environ.get("TZ")

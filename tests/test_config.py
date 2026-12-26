@@ -1,8 +1,10 @@
+import os
 from pathlib import Path
 
 import pytest
 
-from office_monitor.config import Settings, load
+from office_monitor.config import (Settings, load, load_graph_choice,
+                                   save_graph_choice)
 
 SHIPPED = Path(__file__).resolve().parent.parent / "settings.ini"
 
@@ -104,3 +106,39 @@ def test_directory_instead_of_file(tmp_path):
     settings, problems = load(tmp_path)
     assert settings == Settings()
     assert len(problems) == 1
+
+
+def test_graph_choice_round_trip(tmp_path):
+    path = tmp_path / "graph.txt"
+    assert not load_graph_choice(path)
+    for dew_point, text in ((True, "dew_point"), (False, "humidity")):
+        save_graph_choice(path, dew_point)
+        assert path.read_text() == text
+        assert load_graph_choice(path) == dew_point
+    assert [p.name for p in tmp_path.iterdir()] == ["graph.txt"]
+
+
+@pytest.mark.parametrize("data", [b"", b"dew", b"\xff\xfe\x00", b"\0" * 9])
+def test_unrecognised_graph_choice_means_humidity(tmp_path, data):
+    path = tmp_path / "graph.txt"
+    path.write_bytes(data)
+    assert not load_graph_choice(path)
+
+
+def test_unreadable_graph_choice_means_humidity(tmp_path):
+    assert not load_graph_choice(tmp_path)  # a folder
+
+
+@pytest.mark.parametrize("broken", ["fsync", "replace"])
+def test_failed_graph_save_keeps_the_old_choice(tmp_path, monkeypatch, broken):
+    path = tmp_path / "graph.txt"
+    save_graph_choice(path, True)
+
+    def fail(*args):
+        raise OSError("no space")
+
+    monkeypatch.setattr(os, broken, fail)
+    with pytest.raises(OSError):
+        save_graph_choice(path, False)
+    assert load_graph_choice(path)
+    assert [p.name for p in tmp_path.iterdir()] == ["graph.txt"]

@@ -10,7 +10,7 @@ from PyQt5.QtCore import QPointF, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QColor, QFont, QFontMetricsF, QPainter
 from PyQt5.QtWidgets import QPushButton, QWidget
 
-from . import scales
+from . import config, scales
 from .export import ExportDialog
 from .graph import (BACKGROUND, GREY, HUMIDITY, TEMPERATURE, TEXT, GraphWidget,
                     fitted_font, font)
@@ -44,10 +44,12 @@ class MainWindow(QWidget):
     def __init__(self, sensor, history, app_dir: Path, *, export_dir: Path = None,
                  screen_off=None, clock=time.time, monotonic=time.monotonic,
                  interval: float = SAMPLE_SECONDS, advance=None,
-                 autostart: bool = True, linux: bool = None) -> None:
+                 autostart: bool = True, linux: bool = None,
+                 graph_file: Path = None) -> None:
         """interval is the real time between samples; advance, if given, is called
         before each timed sample to move a simulated clock on. With autostart False
-        the caller takes the samples itself."""
+        the caller takes the samples itself. graph_file remembers whether dew point
+        or humidity is graphed; None means it is not remembered."""
         super().__init__()
         self.setWindowTitle("Office Monitor")
         self.setAttribute(Qt.WA_OpaquePaintEvent)
@@ -61,6 +63,9 @@ class MainWindow(QWidget):
         self._advance = advance
         self._autostart = autostart
         self._linux = sys.platform.startswith("linux") if linux is None else linux
+        self._graph_file = graph_file
+        self.dew_point = (graph_file is not None
+                          and config.load_graph_choice(graph_file))
 
         self.window_data = Window()
         self._clock_watch = ClockWatch(clock, monotonic)
@@ -83,6 +88,10 @@ class MainWindow(QWidget):
         self._scale = 1.0
         self.graph = GraphWidget(self)
         self.graph.on_painted = self._painted
+        self.graph_button = QPushButton(self._graph_button_text(), self)
+        # So that it never takes Space or Enter away from anything else.
+        self.graph_button.setFocusPolicy(Qt.NoFocus)
+        self.graph_button.clicked.connect(self.toggle_graph)
         self.export_button = QPushButton("Export…", self)
         self.export_button.clicked.connect(self.open_export)
 
@@ -193,13 +202,35 @@ class MainWindow(QWidget):
 
     # Screen
 
+    def toggle_graph(self) -> None:
+        """Switch the graph's second line between humidity and dew point."""
+        self.dew_point = not self.dew_point
+        self.graph_button.setText(self._graph_button_text())
+        self._axes = None  # they were for the other measurement
+        self._paint_started = None  # the next paint is not a sample reaching the screen
+        # As of the newest reading, in case the clock has changed since.
+        self._refresh(self._latest.time if self._latest else self._clock())
+        if self._graph_file is not None:
+            try:
+                config.save_graph_choice(self._graph_file, self.dew_point)
+            except OSError as error:
+                _log.error("The graph choice could not be saved: %s", error)
+
+    def _graph_button_text(self) -> str:
+        return "Graph humidity" if self.dew_point else "Graph dew point"
+
+    def _second_range(self):
+        data = self.window_data
+        return data.dew_point_range() if self.dew_point else data.humidity_range()
+
     def _refresh(self, now: float) -> None:
-        temp, humidity = self.window_data.temp_range(), self.window_data.humidity_range()
-        axes = scales.choose_axes(temp, humidity, self._axes)
+        temp = self.window_data.temp_range()
+        axes = scales.choose_axes(temp, self._second_range(), self._axes,
+                                  self.dew_point)
         if temp is not None:
             self._axes = axes
         self.graph.set_data(self.window_data.readings,
-                            self.window_data.time_range(now), axes)
+                            self.window_data.time_range(now), axes, self.dew_point)
         self._update_header()
 
     def _logical_size(self):
@@ -217,15 +248,17 @@ class MainWindow(QWidget):
         self.graph.setGeometry(0, int(round(top)), self.width(), int(round(bottom - top)))
         self.graph.set_layout(QRectF(170 * s, (406 - _GRAPH_TOP) * s,
                                      (width - 340) * s, (height - 526) * s), s)
-        self.export_button.setGeometry(QRect(int(round((width - 230) * s)),
-                                             int(round(294 * s)),
-                                             int(round(170 * s)), int(round(54 * s))))
-        self.export_button.setStyleSheet(
+        style = (
             "QPushButton { background: #303030; color: #efefef; border: %dpx solid #5a5a5a;"
             " border-radius: %dpx; font-family: '%s'; font-size: %dpx; }"
             "QPushButton:pressed { background: #454545; }"
             % (max(1, round(2 * s)), round(8 * s), font(10).family(),
                max(1, round(26 * s))))
+        for button, left, wide in ((self.graph_button, width - 500, 250),
+                                   (self.export_button, width - 230, 170)):
+            button.setGeometry(QRect(int(round(left * s)), int(round(294 * s)),
+                                     int(round(wide * s)), int(round(54 * s))))
+            button.setStyleSheet(style)
         self._update_header()
 
     def _update_header(self) -> None:
@@ -242,13 +275,15 @@ class MainWindow(QWidget):
                  width - 40 - columns[2]]
         reading = self._latest
         good = reading is not None and reading.ok
-        values = (
-            ("temperature", "Temperature", "%.1f°F", reading.temp_f if good else None,
-             212, TEMPERATURE),
-            ("humidity", "Humidity", "%.1f%%", reading.humidity if good else None,
-             212, HUMIDITY),
-            ("dew", "Dew point", "%.1f°F", reading.dew_point_f if good else None,
-             110, TEXT))
+        temperature = ("temperature", "Temperature", "%.1f°F",
+                       reading.temp_f if good else None)
+        humidity = ("humidity", "Humidity", "%.1f%%",
+                    reading.humidity if good else None)
+        dew = ("dew", "Dew point", "%.1f°F", reading.dew_point_f if good else None)
+        # The graphed one of the two is the large blue value in the middle.
+        second, third = (dew, humidity) if self.dew_point else (humidity, dew)
+        values = (temperature + (212, TEMPERATURE), second + (212, HUMIDITY),
+                  third + (110, TEXT))
         for x, room, (name, label, form, value, pixels, colour) in zip(columns, rooms,
                                                                        values):
             add(name + "_label", label, x, 66, 46, GREY, room)
@@ -268,8 +303,8 @@ class MainWindow(QWidget):
                     "AM" if when.tm_hour < 12 else "PM")
             add("banner", message, 84, 338, 46, QColor("white"), 1192, QFont.Medium)
         else:
-            ranges = (self.window_data.temp_range(), self.window_data.humidity_range())
-            for x, name, limits in zip(columns, ("temperature", "humidity"), ranges):
+            ranges = (self.window_data.temp_range(), self._second_range())
+            for x, name, limits in zip(columns, ("temperature", second[0]), ranges):
                 if limits is not None:
                     for offset, word, value in ((0, "Low", limits[0]),
                                                 (260, "High", limits[1])):
@@ -310,6 +345,7 @@ class MainWindow(QWidget):
     def open_export(self) -> None:
         if self.dialog is not None:
             return
+        self.graph_button.setEnabled(False)
         self.export_button.setEnabled(False)
         self.dialog = ExportDialog(self, self.history, self._export_dir, self._app_dir,
                                    self._scale, self._linux)
@@ -320,6 +356,7 @@ class MainWindow(QWidget):
     def _export_closed(self) -> None:
         self.dialog.deleteLater()
         self.dialog = None
+        self.graph_button.setEnabled(True)
         self.export_button.setEnabled(True)
 
     # Shutting down

@@ -200,7 +200,8 @@ def main(argv=None) -> int:
 
     screen_off = ScreenShutoff(settings.screen_off_minutes)
     window = MainWindow(sensor, history, APP_DIR, export_dir=export_dir,
-                        screen_off=screen_off, **options)
+                        screen_off=screen_off, graph_file=folder / "graph.txt",
+                        **options)
     try:
         if not screen_off.start():
             problems.append("The screen cannot be turned off automatically, because "

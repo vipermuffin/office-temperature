@@ -1,15 +1,11 @@
 """Axis ranges and tick marks. No UI code."""
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import List, Optional, Tuple
 
 Range = Optional[Tuple[float, float]]
 
-_TEMP_CUSHION = 0.5
-_HUMIDITY_CUSHION = 1.0
-_TEMP_STEPS = (0.5, 1.0, 2.0, 5.0, 10.0)
-_HUMIDITY_STEPS = (1.0, 2.0, 5.0, 10.0, 20.0)
 _INTERVALS = (4, 5, 6, 7)
 _KEEP_RATIO = 1.5  # how much fuller a new scale must be to replace one that still fits
 _EPS = 1e-9
@@ -32,72 +28,96 @@ class Axis:
         return [self.low + self.step * i for i in range(self.intervals + 1)]
 
 
-def choose_axes(temp: Range, humidity: Range,
-                previous: Optional[Tuple[Axis, Axis]] = None) -> Tuple[Axis, Axis]:
-    """(temperature axis, humidity axis) with equal interval counts.
+@dataclass(frozen=True)
+class _Rules:
+    """How one measurement's axis is chosen."""
 
-    temp and humidity are the visible data (min, max) before the cushion. With no data
+    cushion: float
+    steps: Tuple[float, ...]
+    default: Axis  # shown when there is no data
+    floor: Optional[float] = None
+    ceiling: Optional[float] = None
+
+    def limit(self, value: float) -> float:
+        """value, kept within what the measurement can be."""
+        if self.floor is not None:
+            value = max(self.floor, value)
+        if self.ceiling is not None:
+            value = min(self.ceiling, value)
+        return value
+
+    def padded(self, data: Tuple[float, float], cushion: float) -> Tuple[float, float]:
+        return (self.limit(self.limit(data[0]) - cushion),
+                self.limit(self.limit(data[1]) + cushion))
+
+
+_TEMPERATURE = _Rules(0.5, (0.5, 1.0, 2.0, 5.0, 10.0), Axis(68.0, 2.0, 4))
+_HUMIDITY = _Rules(1.0, (1.0, 2.0, 5.0, 10.0, 20.0), Axis(20.0, 10.0, 4),
+                   floor=0.0, ceiling=100.0)
+_DEW_POINT = replace(_TEMPERATURE, default=Axis(30.0, 5.0, 4))
+
+
+def choose_axes(temp: Range, second: Range,
+                previous: Optional[Tuple[Axis, Axis]] = None,
+                dew_point: bool = False) -> Tuple[Axis, Axis]:
+    """(temperature axis, second axis) with equal interval counts. The second is for
+    humidity, or for dew point if dew_point is true; previous must be for the same one.
+
+    temp and second are the visible data (min, max) before the cushion. With no data
     (None), keep previous, or use a sensible default. Keeps previous unless data plus
     cushion no longer fits or a new choice is clearly tighter.
     """
-    if temp is None or humidity is None:
-        return previous or (Axis(68.0, 2.0, 4), Axis(20.0, 10.0, 4))
+    rules = (_TEMPERATURE, _DEW_POINT if dew_point else _HUMIDITY)
+    if temp is None or second is None:
+        return previous or (rules[0].default, rules[1].default)
 
-    humidity = (_percent(humidity[0]), _percent(humidity[1]))
-    temp_range = (temp[0] - _TEMP_CUSHION, temp[1] + _TEMP_CUSHION)
-    humidity_range = (_percent(humidity[0] - _HUMIDITY_CUSHION),
-                      _percent(humidity[1] + _HUMIDITY_CUSHION))
-    fresh = _fresh_axes(temp_range, humidity_range)
+    data = (temp, second)
+    cushioned = [r.padded(d, r.cushion) for r, d in zip(rules, data)]
+    fresh = _fresh_axes(cushioned, rules)
 
     if previous is not None and previous[0].intervals == previous[1].intervals:
         # Half of each cushion may be used up before rescaling, to avoid flicker.
-        half_t, half_h = _TEMP_CUSHION / 2, _HUMIDITY_CUSHION / 2
-        fits = (_covers(previous[0], temp[0] - half_t, temp[1] + half_t)
-                and _covers(previous[1], _percent(humidity[0] - half_h),
-                            _percent(humidity[1] + half_h)))
+        fits = all(_covers(axis, *r.padded(d, r.cushion / 2))
+                   for axis, r, d in zip(previous, rules, data))
         if fits:
-            old = _fill(previous, temp_range, humidity_range)
-            if _fill(fresh, temp_range, humidity_range) < old * _KEEP_RATIO - _EPS:
+            old = _fill(previous, cushioned)
+            if _fill(fresh, cushioned) < old * _KEEP_RATIO - _EPS:
                 return previous
     return fresh
-
-
-def _percent(value: float) -> float:
-    return min(100.0, max(0.0, value))
 
 
 def _covers(axis: Axis, low: float, high: float) -> bool:
     return axis.low <= low + _EPS and axis.high >= high - _EPS
 
 
-def _fill(axes: Tuple[Axis, Axis], temp: Tuple[float, float],
-          humidity: Tuple[float, float]) -> float:
+def _fill(axes: Tuple[Axis, Axis], data: list) -> float:
     """Product over both axes of the fraction of the axis the cushioned data fills."""
     result = 1.0
-    for axis, (low, high) in zip(axes, (temp, humidity)):
+    for axis, (low, high) in zip(axes, data):
         result *= (high - low) / (axis.high - axis.low)
     return result
 
 
-def _fresh_axes(temp: Tuple[float, float],
-                humidity: Tuple[float, float]) -> Tuple[Axis, Axis]:
-    temp_steps = list(_TEMP_STEPS)
-    humidity_steps = list(_HUMIDITY_STEPS)
+def _fresh_axes(data: list, rules: Tuple[_Rules, _Rules]) -> Tuple[Axis, Axis]:
+    steps = [list(r.steps) for r in rules]
     while True:
         best, best_key = None, (0.0, False)
         for intervals in _INTERVALS:
-            t = _fit(temp, temp_steps, intervals)
-            h = _fit(humidity, humidity_steps, intervals, floor=0.0, ceiling=100.0)
-            if t is None or h is None:
+            axes = tuple(_fit(d, s, intervals, r.floor, r.ceiling)
+                         for d, s, r in zip(data, steps, rules))
+            if None in axes:
                 continue
-            # Rounding makes equal fills compare equal; then prefer staying within 100%.
-            key = (round(_fill((t, h), temp, humidity), 9), h.high <= 100.0 + _EPS)
+            # Rounding makes equal fills compare equal; then prefer staying under
+            # the ceiling.
+            key = (round(_fill(axes, data), 9),
+                   all(r.ceiling is None or a.high <= r.ceiling + _EPS
+                       for a, r in zip(axes, rules)))
             if key > best_key:  # strict, so ties go to fewer intervals
-                best, best_key = (t, h), key
+                best, best_key = axes, key
         if best is not None:
             return best
-        temp_steps.append(_next_step(temp_steps[-1]))
-        humidity_steps.append(_next_step(humidity_steps[-1]))
+        for s in steps:
+            s.append(_next_step(s[-1]))
 
 
 def _next_step(step: float) -> float:

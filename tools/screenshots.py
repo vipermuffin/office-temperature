@@ -87,6 +87,8 @@ def main():
         window, clock, _ = make_window(folder, history("day"))
         feed(window, clock, 8 * 3600, NOW)
         save(window, "full-day")
+        window.graph_button.click()
+        save(window, "dew-point")
         window.close()
 
         window, clock, _ = make_window(folder, history("launch"))
@@ -100,6 +102,8 @@ def main():
         sensor.failing = True
         feed(window, clock, 25 * 60 - 10, NOW)
         save(window, "sensor-fault")
+        window.graph_button.click()
+        save(window, "dew-point-fault")
         window.close()
 
         window, clock, _ = make_window(folder, history("extreme"), ExtremeSensor)

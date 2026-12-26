@@ -1,4 +1,4 @@
-"""The graph of temperature and humidity, plus the fonts and colours the UI shares."""
+"""The temperature and humidity or dew point graph, plus the fonts and colours shared."""
 from functools import lru_cache
 
 from PyQt5.QtCore import QPointF, QRectF, Qt
@@ -46,6 +46,11 @@ def fitted_font(text: str, pixels: float, width: float,
     return result
 
 
+def _degrees(value: float, step: float) -> str:
+    decimals = 0 if step == int(step) else 1
+    return "%.*f°" % (decimals, value + 0.0)  # + 0.0 turns -0.0 into 0.0
+
+
 class GraphWidget(QWidget):
     """Draws whatever set_data() was last given. Geometry is worked out only when
     the data or the size has changed, at the next paint."""
@@ -54,16 +59,17 @@ class GraphWidget(QWidget):
         super().__init__(parent)
         self.setAttribute(Qt.WA_OpaquePaintEvent)
         self.on_painted = None  # called after each paint
-        self._data = None  # (readings, (start, end), (temperature axis, humidity axis))
+        self._data = None  # (readings, (start, end), axes, dew_point)
         self._plot = QRectF()
         self._scale = 1.0
         self._dirty = True
         self._clear()
 
     def _clear(self) -> None:
-        self.segments = {"humidity": [], "temperature": []}  # lists of polylines
-        self.dots = {"humidity": [], "temperature": []}  # lone readings
-        self._pieces = {"humidity": [], "temperature": []}  # segments cut up to draw
+        # "second" is whichever of humidity and dew point is being graphed.
+        self.segments = {"second": [], "temperature": []}  # lists of polylines
+        self.dots = {"second": [], "temperature": []}  # lone readings
+        self._pieces = {"second": [], "temperature": []}  # segments cut up to draw
         self.axis_labels = []  # (x, baseline, text, colour)
         self.time_labels = []  # (x of left edge, baseline, width, text)
         self._gridlines = []  # y positions, bottom first
@@ -75,8 +81,10 @@ class GraphWidget(QWidget):
         self._dirty = True
         self.update()
 
-    def set_data(self, readings, time_range, axes) -> None:
-        self._data = (readings, time_range, axes)
+    def set_data(self, readings, time_range, axes, dew_point: bool = False) -> None:
+        """axes are (temperature, second), the second being for humidity, or for dew
+        point if dew_point is true."""
+        self._data = (readings, time_range, axes, dew_point)
         self._dirty = True
         self.update()
 
@@ -87,7 +95,7 @@ class GraphWidget(QWidget):
         self._clear()
         if self._data is None or self._plot.isEmpty():
             return
-        readings, (start, end), (temp_axis, humidity_axis) = self._data
+        readings, (start, end), (temp_axis, second_axis), dew_point = self._data
         plot, s = self._plot, self._scale
         metrics = QFontMetricsF(font(44 * s))
         middle = metrics.capHeight() / 2
@@ -96,13 +104,13 @@ class GraphWidget(QWidget):
         intervals = temp_axis.intervals
         self._gridlines = [plot.bottom() - plot.height() * i / intervals
                            for i in range(intervals + 1)]
-        decimals = 0 if temp_axis.step == int(temp_axis.step) else 1
-        for y, temp, humidity in zip(self._gridlines, temp_axis.ticks(),
-                                     humidity_axis.ticks()):
-            text = "%.*f°" % (decimals, temp + 0.0)  # + 0.0 turns -0.0 into 0.0
+        for y, temp, second in zip(self._gridlines, temp_axis.ticks(),
+                                   second_axis.ticks()):
+            text = _degrees(temp, temp_axis.step)
             x = plot.left() - 24 * s - metrics.horizontalAdvance(text)
             self.axis_labels.append((x, y + middle, text, TEMPERATURE))
-            text = "%.0f%%" % (humidity + 0.0)
+            text = (_degrees(second, second_axis.step) if dew_point
+                    else "%.0f%%" % (second + 0.0))
             # Pulled in if need be, to stay 40 px from the edge of the screen.
             x = min(plot.right() + 22 * s,
                     self.width() - 40 * s - metrics.horizontalAdvance(text))
@@ -120,7 +128,8 @@ class GraphWidget(QWidget):
             right_of_last = left + width
 
         for name, attribute, axis in (("temperature", "temp_f", temp_axis),
-                                      ("humidity", "humidity", humidity_axis)):
+                                      ("second", "dew_point_f" if dew_point
+                                       else "humidity", second_axis)):
             y_per_unit = plot.height() / (axis.high - axis.low)
             run, previous = [], None
             for reading in readings:
@@ -171,7 +180,7 @@ class GraphWidget(QWidget):
 
         width = 4 * s
         painter.setClipRect(plot.adjusted(-width, -width, width, width))
-        for name, colour in (("humidity", HUMIDITY), ("temperature", TEMPERATURE)):
+        for name, colour in (("second", HUMIDITY), ("temperature", TEMPERATURE)):
             painter.setPen(QPen(colour, width, Qt.SolidLine, Qt.RoundCap, Qt.BevelJoin))
             painter.setBrush(Qt.NoBrush)
             for polyline in self._pieces[name]:

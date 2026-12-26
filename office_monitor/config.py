@@ -1,6 +1,7 @@
-"""Reads settings.ini."""
+"""Reads settings.ini, and keeps the app's memory of which graph was chosen."""
 import configparser
 import math
+import os
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import List, Tuple
@@ -75,3 +76,31 @@ def load(path: Path) -> Tuple[Settings, List[str]]:
                 % (name, " ".join(text.split()), allowed, defaults[name])
             )
     return Settings(**values), problems
+
+
+def load_graph_choice(path: Path) -> bool:
+    """True if dew point was being graphed. A missing, unreadable or unrecognised
+    file means humidity."""
+    try:
+        return Path(path).read_text(encoding="ascii").strip() == "dew_point"
+    except (OSError, UnicodeError):
+        return False
+
+
+def save_graph_choice(path: Path, dew_point: bool) -> None:
+    """Replace the file in one step, so a power cut leaves the old or the new choice.
+    Raises OSError."""
+    path = Path(path)
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        with open(str(temporary), "w", encoding="ascii") as out:
+            out.write("dew_point" if dew_point else "humidity")
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(str(temporary), str(path))
+    except OSError:
+        try:
+            os.remove(str(temporary))
+        except OSError:
+            pass  # keep the original error
+        raise

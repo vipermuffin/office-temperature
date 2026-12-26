@@ -2,7 +2,7 @@
 import math
 import time
 from collections import deque
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Callable, List, Optional, Tuple
 
 WINDOW_SECONDS = 8 * 60 * 60
@@ -30,16 +30,16 @@ class Reading:
     time: float  # Unix seconds
     temp_f: Optional[float] = None
     humidity: Optional[float] = None
+    # Worked out once here, because every screen update looks at thousands of them.
+    dew_point_f: Optional[float] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "dew_point_f",
+                           dew_point_f(self.temp_f, self.humidity) if self.ok else None)
 
     @property
     def ok(self) -> bool:
         return self.temp_f is not None and self.humidity is not None
-
-    @property
-    def dew_point_f(self) -> Optional[float]:
-        if not self.ok:
-            return None
-        return dew_point_f(self.temp_f, self.humidity)
 
 
 def _min_max(values: List[float]) -> Optional[Tuple[float, float]]:
@@ -81,6 +81,9 @@ class Window:
 
     def humidity_range(self) -> Optional[Tuple[float, float]]:
         return _min_max([r.humidity for r in self._readings if r.ok])
+
+    def dew_point_range(self) -> Optional[Tuple[float, float]]:
+        return _min_max([r.dew_point_f for r in self._readings if r.ok])
 
     def last_good(self) -> Optional[Reading]:
         return next((r for r in reversed(self._readings) if r.ok), None)

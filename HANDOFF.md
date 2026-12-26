@@ -4,7 +4,7 @@ Written 2026-12-26, at the end of the session that designed and built the first 
 
 ## Where things stand
 
-The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 219 tests pass. **It has only run on the Mac with a simulated sensor, never on a Pi.** The owner has run the simulated version on the Mac and is happy with it. The SD card has not been prepared yet.
+The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 252 tests pass. **It has only run on the Mac with a simulated sensor, never on a Pi.** The owner has run the simulated version on the Mac and is happy with it. The owner then asked for a dew point graph (D16 to D19, H8), which is built and tested on the Mac. The SD card has not been prepared yet.
 
 | Read | For |
 |---|---|
@@ -26,6 +26,7 @@ The 65" TV is not an OLED (owner, 2026-12-26), so no burn-in protection is neede
 - The Pi restarts normally after `setup.sh` edits the `/boot/firmware` line in `/etc/fstab`. This is the riskiest step; do it before there is history to lose.
 - Sensor readings at 100 kHz, and recovery after unplugging and reconnecting it.
 - Update speed with a full 8-hour graph. The three timings always logged at launch are with a nearly empty graph, so they say little. Look for later "painted screen" lines, which appear only for updates over 1 second.
+- How noisy the dew point line looks with the real sensor. It moves little, so sensor noise shows more than on the humidity line.
 - Readability from 15 feet, and whether the TV crops the edges.
 - Export, then opening the file on the Mac.
 - Screen shutoff (`swayidle` and `wlopm`), if used.
