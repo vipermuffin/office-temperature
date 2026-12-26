@@ -72,6 +72,14 @@ The axis is recalculated with each reading. To avoid flicker, it changes only wh
 - The display is a 65" TV, about 34 pixels per inch at 1080p. Current values are about 4.5" tall and axis numbers about 0.9", well above what 15 feet needs.
 - Content stays at least 40 pixels from the edges. The TV should be set to show the full picture ("Just Scan", "Screen Fit" or similar) so it does not crop them.
 
+## Dew point graph [D16-D19, H8] (approved 2026-12-26)
+
+- Screens: [humidity with the button](docs/mockups/6-humidity-with-toggle.png) and [dew point](docs/mockups/7-dew-point.png).
+- Dew point is worked out once per reading and kept with it. Recalculating up to 2,880 values at every update would waste time on a Pi Zero.
+- `scales.py` applies one set of rules per measurement, so dew point uses the temperature rules without the 0-100 limit. Switching picks fresh axes instead of keeping the previous ones.
+- The choice is kept in a small file in `~/office-monitor/`, not in `settings.ini`, which only the owner edits. If it is missing or unreadable, humidity is shown. A failed save is logged and does not interrupt the app.
+- The history table and the CSV gain `dew_avg_f, dew_min_f, dew_max_f`, after the humidity columns. No real history exists yet, but the Mac's simulated database does, so an older database gets the new columns added and its old records show them blank.
+
 ## Screen shutoff [D8]
 
 The Pi's own blanking option is on/off with a fixed 10 minutes, so it cannot meet D8 by itself. Instead, `settings.ini` has `screen_off_minutes`, default 0 (always on). When it is above 0, the app starts the same OS tools the Pi's option uses (`swayidle` and `wlopm`) with that time, and stops them when it exits. Keyboard or mouse activity wakes the screen. The Pi's own blanking option stays off.

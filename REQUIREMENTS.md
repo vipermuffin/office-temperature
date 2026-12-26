@@ -2,6 +2,8 @@
 
 Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as written.
 
+**Added and approved 2026-12-26:** the dew point graph (D16 to D19, H8). Where it differs from D2, D3, D11 or D14, the new items apply.
+
 ## Purpose
 
 1. Show the current office temperature and humidity, and their trend over the work day, readable from across the room.
@@ -40,6 +42,13 @@ Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as wr
   - Humidity: the same approach with a 1% cushion and ticks at least 1% apart. *(proposed)*
   - Both axes share the same horizontal gridlines. *(proposed)*
 
+### Dew point graph
+
+- **D16** A button switches the graph's second line between humidity and dew point. Temperature is always graphed. The button names what it switches to: "Graph dew point" or "Graph humidity". It sits left of Export. *(wording and position proposed)*
+- **D17** While dew point is graphed, it trades places with humidity: dew point becomes the large blue middle value with its low and high, and humidity becomes the smaller white third value.
+- **D18** The dew point axis follows the temperature rules in D11 (0.5 °F cushion, the same tick steps). It has its own range on the right side and shares the gridlines.
+- **D19** Switching takes effect at once for the whole visible window, with no data lost. The app remembers the choice the next time it starts, and shows humidity the first time. *(proposed)*
+
 ## History
 
 - **H1** Permanently store one record every 10 minutes (6 per hour).
@@ -47,6 +56,7 @@ Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as wr
 - **H3** Keep all records indefinitely. This is about 53,000 records a year.
 - **H4** Export a chosen date range to CSV on demand, from an Export button in the app. There are no automatic exports. *(button proposed)*
 - **H7** Records are stored on the main, larger part of the SD card. Exports are saved to the part a Mac can read. *(export location proposed)*
+- **H8** *(proposed)* Each record and export also holds the average, minimum and maximum dew point. They cannot be worked out exactly later from the other values.
 - **H5** Records carry the date and time from the OS clock.
 
 ## Clock
