@@ -19,7 +19,7 @@ The app, SD card scripts and README are written, reviewed and committed on `main
 1. **Owner sets up the Pi**, following the README from "Write the SD card".
 2. **Work through the Pi checks** below and fix what they turn up.
 
-**Waiting on the owner:** is the 65" TV an OLED? If so, offer a slow, slight shift of the picture to prevent burn-in. Not designed or agreed yet.
+The 65" TV is not an OLED (owner, 2026-12-26), so no burn-in protection is needed.
 
 ## Not yet verified on the Pi
 
