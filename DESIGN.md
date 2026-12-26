@@ -1,6 +1,6 @@
 # Office temperature and humidity monitor: design
 
-Status: **draft, awaiting approval** (2026-12-26)
+Status: **approved** (2026-12-26)
 
 Implements [REQUIREMENTS.md](REQUIREMENTS.md) (IDs in brackets) and the screens in [docs/mockups](docs/mockups).
 
