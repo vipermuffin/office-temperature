@@ -129,4 +129,4 @@ Shared types and function signatures are fixed by Claude before stage 1, so the 
 - **On the Mac:** automated tests, screenshots of every screen at 1920x1080 compared with the mockups, a sped-up simulation of more than 8 hours, and a forced stop while records are being written.
 - **On the Pi (owner):** sensor readings, unplugging and reconnecting the sensor, readability on the TV, an export opened on the Mac, and responsiveness.
 
-**Not yet proven:** how quickly the Zero redraws a 1080p graph with 2,880 points. If it is slow, the graph will draw one minimum-to-maximum stroke per pixel column, which looks the same with less work.
+**Drawing speed:** Qt is slow at drawing 8 hours as one long line, so the graph draws it in short joined pieces. That cut a full graph repaint on the Mac from about 37 ms to 5 ms, with every reading still drawn. The speed on the Pi Zero is not yet proven. The app logs how long its first three updates take, and any later one over a second.
