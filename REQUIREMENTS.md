@@ -25,54 +25,53 @@ Items marked *(proposed)* are suggested defaults that have not been explicitly c
 
 ## Display
 
-- **D1** Full screen at 1920x1080, with current values large enough to read from far away. The [old monitor](docs/old-monitor.webp) is a guide to the general layout (large value above its graph), not a design to copy.
+- **D1** The app is a desktop window that fills the 1920x1080 screen apart from the taskbar, which stays visible and shows the time. The [old monitor](docs/old-monitor.webp) is a guide to the general layout (large value above its graph), not a design to copy.
 - **D2** Show current temperature (°F), relative humidity, and dew point as a smaller third value. *(units and dew point proposed)*
-- **D3** Show separate temperature and humidity graphs, each with its minimum and maximum for the visible period. *(proposed)*
+- **D3** One graph shows both temperature and relative humidity, with a temperature axis on one side and a humidity axis on the other. Each line's color matches its axis and its current value. Dew point is not graphed. *(color matching proposed)*
+- **D14** The minimum and maximum for the visible period are shown for temperature and humidity. *(proposed)*
+- **D15** Current values are easy to read from 15 feet, and axis labels are legible from there.
 - **D4** Graphs cover a rolling 8 hours at full 10-second detail. The newest data is on the right and the oldest falls off the left.
 - **D5** When less than 8 hours is available, the time axis scales so the available data fills the graph.
 - **D6** The time axis shows the time of day, such as 9 AM, 10 AM, 11 AM, never sample counts.
 - **D7** The screen updates with every sample.
-- **D8** The display stays on by default. A setting can turn it off after a chosen number of minutes, and a key press or mouse movement wakes it. *(wake method proposed)*
-- **D9** Dark background, with an adjustable comfort range shaded on each graph: 68-76 °F and 30-60% humidity. *(proposed)*
-
+- **D8** The display stays on by default. Turning it off after a chosen number of minutes uses the Pi desktop's own screen blanking setting, not a separate one in the app. *(OS setting proposed)*
+- **D9** Dark background. *(proposed)*
 - **D10** Values show one decimal place.
 - **D11** Each vertical axis scales to the minimum and maximum of the visible window, plus a cushion, then rounds outward to a tick mark.
   - Temperature: 0.5 °F cushion. Ticks are 0.5 °F apart at minimum, stepping up to 1, 2 or 5 °F as the range grows, always on round values.
   - Humidity: the same approach with a 1% cushion and ticks at least 1% apart. *(proposed)*
-- **D12** The comfort range is shaded only where it falls within the visible scale. *(proposed)*
-- **D13** The current time is shown in small text, so a wrong clock is easy to notice. *(proposed)*
+  - Both axes share the same horizontal gridlines. *(proposed)*
 
 ## History
 
 - **H1** Permanently store one record every 10 minutes (6 per hour).
 - **H2** Each record holds the average, minimum and maximum for temperature and humidity, so short HVAC swings remain visible after compaction. *(min/max proposed)*
 - **H3** Keep all records indefinitely. This is about 53,000 records a year.
-- **H4** Export the history as CSV to the part of the SD card a Mac can read, at every startup and once a day. *(proposed)*
-- **H5** Records carry the date and time from the Pi's clock, which is only as accurate as its last manual setting (see Clock).
-- **H6** The history marks each restart, since dates after a power loss may be behind until the clock is corrected. *(proposed)*
+- **H4** Export a chosen date range to CSV on demand, from an Export button in the app. There are no automatic exports. *(button proposed)*
+- **H7** Records are stored on the main, larger part of the SD card. Exports are saved to the part a Mac can read. *(export location proposed)*
+- **H5** Records carry the date and time from the OS clock.
 
 ## Clock
 
-- **C1** There is no clock module. Approximate time is acceptable, and the owner corrects it by hand when needed.
-- **C2** After a power loss, the clock resumes from the last saved time instead of resetting, so it is behind by roughly the time spent unplugged. *(proposed)*
-- **C3** Times are US Central and adjust for daylight saving automatically. *(proposed)*
-- **C4** The clock is set by putting a time in a text file on the Mac-readable part of the SD card. It is applied once at the next startup. *(proposed)*
+- **C1** There is no clock module, and approximate time is acceptable.
+- **C2** The app reads the time and time zone from the OS and has no clock settings of its own. The owner checks the OS time after a power loss, before launching the app.
 
 ## Operation
 
-- **O1** Start automatically at power-on, with no keyboard or login needed. *(proposed)*
+- **O1** The owner launches the app by hand from a desktop icon. It does not start automatically. *(icon proposed)*
 - **O2** Tolerate being unplugged at any time, losing at most the current 10-minute record from the history. *(proposed)*
-- **O3** The 8-hour graph starts fresh after a restart and grows as described in D5.
+- **O3** The 8-hour graph starts fresh each time the app is launched and grows as described in D5.
 - **O4** The app and one plain-text settings file live on the Mac-readable part of the SD card. Updating means replacing files there.
 - **O5** After flashing the card, setup needs no network on the Pi.
-- **O6** Startup errors are logged to the Mac-readable part of the card. *(proposed)*
-- **O7** The app also runs on a Mac with a simulated sensor.
+- **O6** Errors are shown on screen and written to a log file. *(proposed)*
+- **O7** The app also runs on a Mac with a simulated sensor, for development and trying out changes.
 
 ## Out of scope
 
-- Alerts
+- Alerts and comfort range shading
 - Networking or remote access
 - Browsing history on the monitor itself (use the CSV export)
+- Starting automatically at power-on
 
 ## Development process
 
@@ -84,4 +83,4 @@ Items marked *(proposed)* are suggested defaults that have not been explicitly c
 
 ## Open decisions
 
-1. **Viewing distance**, to size the text.
+1. **Monitor size** (diagonal), to turn the 15-foot viewing distance into text sizes.
