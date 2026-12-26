@@ -12,7 +12,7 @@ Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as wr
 
 - Raspberry Pi Zero with header pins and no networking.
 - Si7021 temperature and humidity sensor (Adafruit 3251) over I2C.
-- Dedicated 1080p display through a mini HDMI to HDMI adapter.
+- Dedicated 65" TV at 1080p through a mini HDMI to HDMI adapter.
 - New project in Python. Nothing is reused from the earlier monitor.
 
 ## Sampling
@@ -32,7 +32,7 @@ Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as wr
 - **D5** When less than 8 hours is available, the time axis scales so the available data fills the graph.
 - **D6** The time axis shows the time of day, such as 9 AM, 10 AM, 11 AM, never sample counts.
 - **D7** The screen updates with every sample.
-- **D8** The display stays on by default. Turning it off after a chosen number of minutes uses the Pi desktop's own screen blanking setting, not a separate one in the app. *(OS setting proposed)*
+- **D8** The display stays on by default. An app setting can turn it off after a chosen number of minutes, and keyboard or mouse activity wakes it. (Revised 2026-12-26: the Pi's own blanking option only offers a fixed 10 minutes.)
 - **D9** Dark background. *(proposed)*
 - **D10** Values show one decimal place.
 - **D11** Each vertical axis scales to the minimum and maximum of the visible window, plus a cushion, then rounds outward to a tick mark.
@@ -81,4 +81,4 @@ Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as wr
 
 ## Open decisions
 
-1. **Monitor size** (diagonal), to turn the 15-foot viewing distance into text sizes.
+None.
