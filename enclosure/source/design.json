@@ -1,0 +1,4 @@
+{"v":1,"createdOnFiles":{"v":1,"at":"2026-12-26T17:51:29Z"},"title":"Office monitor dock","units":"metric","couldInjure":true,"risks":[],"suggest":[
+ {"title":"Try it","about":"Lift the sensor pod off its dock"},
+ {"title":"Build it","about":"Print, wire and put it together"},
+ {"title":"Estimate warmth","about":"Estimate: Pi heat at the sensor"}]}

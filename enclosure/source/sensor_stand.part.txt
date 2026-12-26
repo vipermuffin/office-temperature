@@ -1,0 +1,57 @@
+partdown 3
+part "Sensor stand" {
+  material "PETG"
+  color "#6f8f86"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  param base_h = 10 mm in 9..16 mm "Base height"
+  param pilot = 2.1 mm in 1.9..2.3 mm "Pilot holes for M2.5 screws"
+  let hole_z = base_h + 20.24 mm
+
+  // The base also stands on its own when the pod is lifted off the dock.
+  sketch base_plan on xy { outline = rect(26 mm, 30 mm, corner: 6 mm) }
+  base = extrude(base_plan, base_h)
+  foot_rim = chamfer(edges(base.bottom, base.sides), 0.6 mm)
+
+  // A low step centers the cover.
+  sketch step_plan on base.top {
+    ring = rect(20.7 mm, 24.7 mm, corner: 3.35 mm)
+    clear = circle(d: 7 mm, center: [8 mm, 10 mm]) + circle(d: 7 mm, center: [8 mm, -10 mm])
+    outline = ring - clear
+  }
+  step = extrude(step_plan, 1.6 mm)
+
+  // Socket for the dock's post.
+  sketch socket_plan on base.bottom { socket = rect(10.5 mm, 12.5 mm, corner: 2.2 mm) }
+  socket = cut(socket_plan, depth: 7.8 mm)
+
+  // Upright frame behind the sensor board, open only at the plugs.
+  sketch frame_side on yz(-9.9 mm) {
+    panel = rect(20 mm, 25 mm, center: [0, base_h + 11.5 mm], corner: 2 mm)
+    opening = polygon([[-6.7 mm, base_h + 5 mm], [6.7 mm, base_h + 5 mm], [6.7 mm, base_h + 10 mm], [3.7 mm, base_h + 13 mm], [-3.7 mm, base_h + 13 mm], [-6.7 mm, base_h + 10 mm]])
+    outline = panel - opening
+  }
+  upright = extrude(frame_side, 2.4 mm)
+
+  // Two bosses hold the board 4 mm off the frame, sloped so they print without support.
+  sketch boss_side on xz(7.83 mm) {
+    boss = polygon([[-8 mm, hole_z + 2.8 mm], [-3.5 mm, hole_z + 2.8 mm], [-3.5 mm, hole_z - 2.6 mm], [-8 mm, hole_z - 7.1 mm]])
+  }
+  boss_front = extrude(boss_side, 5.5 mm, down: true)
+  boss_back = mirror(boss_front, across: xz)
+  board_screws = hole(boss_front.right, at: [[-3.5 mm, -5.08 mm, hole_z], [-3.5 mm, 5.08 mm, hole_z]], d: pilot)
+
+  // Screws from below hold the cover, with their heads out of sight.
+  cover_screws = hole(base.bottom, at: [[8 mm, 10 mm, 0], [8 mm, -10 mm, 0]], d: 2.9 mm, counterbore_d: 5.6 mm, counterbore_depth: 7.5 mm)
+
+  frame print_bed = place(base.bottom, at: [0, 0])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame board_seat = place(origin: [-3.5 mm, 0, base_h + 5 mm], z: [0, 0, 1])
+  frame board_screw_a = place(origin: [-1.9 mm, -5.08 mm, hole_z], z: [1, 0, 0])
+  frame board_screw_b = place(origin: [-1.9 mm, 5.08 mm, hole_z], z: [1, 0, 0])
+  frame cover_screw_a = place(origin: [8 mm, 10 mm, 7.5 mm], z: [0, 0, -1])
+  frame cover_screw_b = place(origin: [8 mm, -10 mm, 7.5 mm], z: [0, 0, -1])
+  frame cover_seat = place(origin: [0, 0, base_h], z: [0, 0, 1])
+  check min_wall >= 1 mm
+}

@@ -1,0 +1,47 @@
+partdown 3
+part "Pod cover" {
+  material "PETG"
+  color "#6f8f86"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  param cover_h = 28 mm in 26..40 mm "Cover height"
+  param gap = 1.8 mm in 1.2..2.4 mm "Louvre gaps"
+  param pilot = 2.1 mm in 1.9..2.3 mm "Pilot holes for M2.5 screws"
+  let pitch = 4.3 mm
+
+  // Rounded box, closed on the side that faces the Pi.
+  sketch box_plan on xy { outline = rect(26 mm, 30 mm, corner: 6 mm) }
+  box = extrude(box_plan, cover_h)
+  top_rim = chamfer(edges(box.top, box.sides), 1.6 mm)
+  hollow = shell(open: box.bottom, wall: 2.4 mm)
+
+  // Posts in two corners take the screws from below.
+  sketch post_plan on xy { posts = circle(d: 6.4 mm, center: [8 mm, 10 mm]) + circle(d: 6.4 mm, center: [8 mm, -10 mm]) }
+  screw_posts = extrude(post_plan, cover_h - 2 mm)
+  screw_holes = hole(screw_posts.start, at: [[8 mm, 10 mm, 0], [8 mm, -10 mm, 0]], d: pilot, depth: 9 mm)
+
+  // Slanted louvres let air through but block direct light and drafts.
+  sketch louvre_plan on xy(cover_h - 4.5 mm) {
+    side_slot = turn(rect(9 mm, gap), 45 deg)
+    back_slots = repeat(side_slot, at: [[-5.6 mm, 14.6 mm], [-5.6 mm + pitch, 14.6 mm], [-5.6 mm + 2 * pitch, 14.6 mm]])
+    front_slots = mirror(back_slots, across: x)
+    end_slots = repeat(side_slot, at: [[12.6 mm, -pitch], [12.6 mm, 0], [12.6 mm, pitch]])
+    outline = back_slots + front_slots + end_slots
+  }
+  louvres = cut(louvre_plan, depth: cover_h - 7.5 mm)
+
+  // Slits in the roof let warm air out.
+  sketch roof_plan on box.top {
+    slits = repeat(slot(from: [0, -6 mm], to: [0, 6 mm], width: gap), at: [[-6 mm, 0], [-1.5 mm, 0], [3 mm, 0]])
+  }
+  roof_slits = cut(roof_plan, depth: 4 mm)
+
+  // Open at the bottom, so the cover drops straight down past the header pins.
+  sketch plug_plan on yz(-10 mm) { opening = rect(14 mm, 12 mm, center: [0, 4.5 mm]) }
+  plug_opening = cut(plug_plan, depth: 4 mm)
+
+  frame print_bed = place(box.top, at: [0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+  check min_wall >= 1 mm
+}

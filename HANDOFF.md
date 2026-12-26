@@ -16,6 +16,7 @@ A 3D-printed enclosure is designed but not printed. It is waiting for the owner 
 | [docs/screenshots](docs/screenshots) | The real app with simulated data |
 | [docs/mockups](docs/mockups) | The approved mockups |
 | [Office monitor dock](https://claude.ai/artifact/QZszhTjBQqdd2twjGACPYp) | The enclosure: 3D model, print files and assembly steps |
+| [enclosure](enclosure) | Exported enclosure files |
 
 ## Next steps
 
@@ -40,7 +41,7 @@ The 65" TV is not an OLED (owner, 2026-12-26), so no burn-in protection is neede
 
 ## Enclosure
 
-A desk dock that holds the Pi and keeps its heat away from the sensor. The design exists only in the [3D Builds page](https://claude.ai/artifact/QZszhTjBQqdd2twjGACPYp), which is private to the owner; no model files are in this repo. Its Build it tab has the print files, shopping list, and soldering, wiring and assembly steps.
+A desk dock that holds the Pi and keeps its heat away from the sensor. The master copy is the [3D Builds page](https://claude.ai/artifact/QZszhTjBQqdd2twjGACPYp), which is private to the owner. Its Build it tab has the print files, shopping list, and soldering, wiring and assembly steps. The [enclosure](enclosure) folder has exported print, STEP and source files. Export them again after any change on the page.
 
 **Agreed with the owner:** sits on a desk or shelf, detachable sensor pod, 150 mm (6 in) jumper wires, M2.5 screws, printed on a Bambu Lab P1S. The Si7021 is the old board with two mounting holes.
 

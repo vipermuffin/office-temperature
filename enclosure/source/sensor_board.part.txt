@@ -1,0 +1,31 @@
+partdown 3
+part "Si7021 sensor board" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1f1f24"
+  bought
+  designation "Adafruit 3251, first version"
+
+  // Drawn upright: 0.6 x 0.7 in, two holes 0.4 in apart, 0.5 in above the header row.
+  sketch board_plan on yz {
+    edge = rect(0.6 inch, 0.7 inch, center: [0, 0.35 inch], corner: 2.54 mm)
+    holes = repeat(circle(d: 2.5 mm), at: [[-0.2 inch, 0.6 inch], [0.2 inch, 0.6 inch]])
+    outline = edge - holes
+  }
+  board = extrude(board_plan, 1.6 mm)
+  // The sensor chip with its white filter.
+  sketch chip_plan on board.end { chip = rect(3 mm, 3 mm, center: [0, 0.4 inch]) }
+  chip = extrude(chip_plan, 1 mm)
+  color chip "#f2f2ee"
+  // rough: small parts beside the chip, for looks.
+  sketch small_plan on board.end { bits = repeat(rect(2 mm, 1.4 mm), at: [[-5 mm, 8 mm], [-5 mm, 5.5 mm], [5 mm, 8 mm], [3.2 mm, 6 mm]]) }
+  small_parts = extrude(small_plan, 0.9 mm)
+  color small_parts "#b9a68a"
+  // why: the header goes on the back, so the plugs stay behind the sensor.
+  sketch strip_plan on board.start { strip = rect(12.7 mm, 2.54 mm, center: [0, 2.54 mm]) }
+  header_strip = extrude(strip_plan, 2.54 mm)
+  sketch pin_plan on header_strip.end { pins = repeat(rect(0.64 mm, 0.64 mm), at: row(from: [-5.08 mm, 2.54 mm], to: [5.08 mm, 2.54 mm], count: 5)) }
+  pins = extrude(pin_plan, 6 mm)
+  color pins "#d8b04a"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame plug_seat = place(origin: [-2.54 mm, 0, 2.54 mm], z: [0, 0, 1])
+}

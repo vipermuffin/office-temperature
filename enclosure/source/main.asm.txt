@@ -1,0 +1,42 @@
+partdown 3
+assembly "Office monitor dock" {
+  use dock = part("dock.part")
+  use pi = part("pi_case.part")
+  use pi_plugs = part("pi_plugs.part")
+  use adapter = part("hdmi_adapter.part")
+  use usb_lead = part("usb_plug.part")
+  use power_lead = part("usb_plug.part", power: 1)
+  use stand = part("sensor_stand.part")
+  use board = part("sensor_board.part")
+  use sensor_plugs = part("sensor_plugs.part")
+  use vin_plug = part("sensor_plugs.part", vin: 1)
+  use cover = part("pod_cover.part")
+  use board_screw_a = part("screw.part")
+  use board_screw_b = part("screw.part")
+  use cover_screw_a = part("screw.part")
+  use cover_screw_b = part("screw.part")
+
+  joint pi_seat = fixed(dock.case_seat, pi.seat, same_way: true)
+  joint pi_wires = fixed(pi.pin_one, pi_plugs.seat, same_way: true)
+  joint adapter_seat = fixed(dock.hdmi_port, adapter.seat, same_way: true)
+  joint usb_seat = fixed(dock.usb_port, usb_lead.seat, same_way: true)
+  joint power_seat = fixed(dock.power_port, power_lead.seat, same_way: true)
+
+  // The pod lifts straight up off its post.
+  joint pod_lift = prismatic(dock.pod_seat, stand.origin, same_way: true, limit: 0..40 mm, at: 0 mm)
+  joint board_seat = fixed(stand.board_seat, board.seat, same_way: true)
+  joint sensor_wires = fixed(board.plug_seat, sensor_plugs.seat, same_way: true)
+  joint vin_wire = fixed(board.plug_seat, vin_plug.seat, same_way: true)
+  joint cover_seat = fixed(stand.cover_seat, cover.seat, same_way: true)
+  joint screw_1 = fixed(stand.board_screw_a, board_screw_a.seat, same_way: true)
+  joint screw_2 = fixed(stand.board_screw_b, board_screw_b.seat, same_way: true)
+  joint screw_3 = fixed(stand.cover_screw_a, cover_screw_a.seat, same_way: true)
+  joint screw_4 = fixed(stand.cover_screw_b, cover_screw_b.seat, same_way: true)
+  fit board_threads = threaded(board_screw_a, stand)
+  fit board_threads_b = threaded(board_screw_b, stand)
+  fit cover_threads = threaded(cover_screw_a, cover)
+  fit cover_threads_b = threaded(cover_screw_b, cover)
+
+  check clearance(cover, pi) >= 75 mm
+  check clearance(stand, dock) < 1 mm
+}

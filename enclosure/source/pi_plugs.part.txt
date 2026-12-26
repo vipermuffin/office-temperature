@@ -1,0 +1,13 @@
+partdown 3
+part "Jumper plugs at the Pi" {
+  material "ABS"
+  color "#2b2d31"
+  bought
+  designation "4 female-female jumper wires, 150 mm"
+  // Pins 1, 3 and 5, and pin 6 beside pin 5.
+  sketch plan on xy { plugs = repeat(rect(2.56 mm, 2.56 mm), at: [[0, 0], [-2.54 mm, 0], [-5.08 mm, 0], [-5.08 mm, -2.54 mm]]) }
+  plugs = extrude(plan, 14 mm)
+  sketch bore_plan on plugs.bottom { bores = repeat(rect(0.8 mm, 0.8 mm), at: [[0, 0], [-2.54 mm, 0], [-5.08 mm, 0], [-5.08 mm, 2.54 mm]]) }
+  bores = cut(bore_plan, depth: 8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

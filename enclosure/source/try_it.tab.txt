@@ -1,0 +1,553 @@
+{
+ "title": "Try it",
+ "show": "world",
+ "format": "4.159",
+ "physics": 8,
+ "result": "illustrated",
+ "about": "Haze, breath and screen readings are illustrated, not a heat calculation",
+ "place": "desk",
+ "design": {
+  "fixed": true,
+  "loose": [
+   "stand"
+  ],
+  "hollow": [
+   "stand",
+   "dock"
+  ]
+ },
+ "props": {
+  "tv": {
+   "material": "ABS",
+   "fixed": true,
+   "at": [
+    "40 mm",
+    "210 mm",
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "250 mm",
+      "10 mm",
+      "140 mm"
+     ],
+     "round": "4 mm",
+     "at": [
+      0,
+      0,
+      "135 mm"
+     ],
+     "color": "#24272b"
+    },
+    {
+     "box": [
+      "26 mm",
+      "10 mm",
+      "70 mm"
+     ],
+     "at": [
+      0,
+      "6 mm",
+      "36 mm"
+     ],
+     "color": "#3a3e44"
+    },
+    {
+     "box": [
+      "130 mm",
+      "80 mm",
+      "5 mm"
+     ],
+     "round": "2 mm",
+     "at": [
+      0,
+      0,
+      "2.5 mm"
+     ],
+     "color": "#3a3e44"
+    }
+   ]
+  },
+  "display": {
+   "on": "tv",
+   "at": [
+    0,
+    "-5.6 mm",
+    "135 mm"
+   ],
+   "turn": [
+    "90 deg",
+    0,
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "236 mm",
+      "126 mm",
+      "1 mm"
+     ],
+     "color": "#10151c",
+     "ink": "#eaf4ff",
+     "ghost": true
+    }
+   ]
+  },
+  "mug": {
+   "model": "mug",
+   "at": [
+    "-175 mm",
+    "95 mm",
+    0
+   ]
+  },
+  "warm": {
+   "at": [
+    0,
+    0,
+    "pi.zmax"
+   ],
+   "opacity": 0.55,
+   "shapes": [
+    {
+     "ghost": true,
+     "tube": [
+      [
+       "-16 mm",
+       0,
+       0
+      ],
+      [
+       "-20 mm",
+       0,
+       "30 mm"
+      ],
+      [
+       "-12 mm",
+       0,
+       "65 mm"
+      ],
+      [
+       "-18 mm",
+       0,
+       "105 mm"
+      ]
+     ],
+     "d": [
+      "8 mm",
+      "14 mm",
+      "20 mm",
+      "10 mm"
+     ],
+     "flow": "60 mm/s",
+     "color": [
+      "#ff9a4d",
+      "#ffc89a"
+     ]
+    },
+    {
+     "ghost": true,
+     "tube": [
+      [
+       "12 mm",
+       0,
+       0
+      ],
+      [
+       "8 mm",
+       0,
+       "35 mm"
+      ],
+      [
+       "16 mm",
+       0,
+       "70 mm"
+      ],
+      [
+       "10 mm",
+       0,
+       "110 mm"
+      ]
+     ],
+     "d": [
+      "8 mm",
+      "14 mm",
+      "20 mm",
+      "10 mm"
+     ],
+     "flow": "50 mm/s",
+     "color": [
+      "#ff9a4d",
+      "#ffc89a"
+     ]
+    }
+   ]
+  },
+  "breath": {
+   "at": [
+    "(cover.xmin + cover.xmax) / 2",
+    "(cover.ymin + cover.ymax) / 2",
+    "cover.zmin + 12 mm"
+   ],
+   "opacity": 0,
+   "shapes": [
+    {
+     "ghost": true,
+     "tube": [
+      [
+       "75 mm",
+       "-130 mm",
+       "25 mm"
+      ],
+      [
+       "40 mm",
+       "-70 mm",
+       "10 mm"
+      ],
+      [
+       "6 mm",
+       0,
+       0
+      ],
+      [
+       "-2 mm",
+       "30 mm",
+       "8 mm"
+      ]
+     ],
+     "d": [
+      "8 mm",
+      "20 mm",
+      "26 mm",
+      "10 mm"
+     ],
+     "flow": "250 mm/s",
+     "color": [
+      "#dff2ff",
+      "#b9e2ff"
+     ]
+    }
+   ]
+  }
+ },
+ "electronics": {
+  "loop": {
+   "damp": "damp + (30 * breath - damp) * dt / 3 s"
+  },
+  "outputs": [
+   {
+    "screen": "display",
+    "text": "72 °F    {41 + damp} % RH"
+   }
+  ]
+ },
+ "grips": {
+  "stand": {
+   "kind": "edge",
+   "at": [
+    0,
+    0,
+    "30 mm"
+   ],
+   "from": [
+    0.8,
+    -1,
+    0.8
+   ],
+   "thumb": [
+    0,
+    -1,
+    0
+   ]
+  }
+ },
+ "camera": {
+  "from": [
+   "20 deg",
+   "12 deg"
+  ],
+  "at": [
+   "45 mm",
+   0,
+   "62 mm"
+  ],
+  "span": "390 mm"
+ },
+ "scenes": [
+  {
+   "title": "Move the pod",
+   "duration": "7 s",
+   "expect": [
+    "stand on dock"
+   ],
+   "inputs": [
+    "dock.air_gap <= 95 mm"
+   ],
+   "steps": [
+    {
+     "t": "0.6 s",
+     "for": "1.6 s",
+     "carry": "stand",
+     "to": [
+      "100 mm",
+      "-72 mm",
+      "1 mm"
+     ],
+     "lift": "35 mm",
+     "button": "Lift the pod off"
+    },
+    {
+     "t": "4 s",
+     "for": "1.6 s",
+     "carry": "stand",
+     "to": [
+      "dock",
+      "dock.pod_x",
+      "dock.pod_y",
+      "dock.deck + 1 mm"
+     ],
+     "lift": "35 mm",
+     "button": "Dock it again"
+    }
+   ],
+   "ropes": [
+    {
+     "path": [
+      [
+       "pi_plugs",
+       0,
+       0,
+       "14 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "-5.1 mm",
+       0
+      ]
+     ],
+     "length": "95 mm",
+     "color": "#e0483e",
+     "d": "1.4 mm"
+    },
+    {
+     "path": [
+      [
+       "pi_plugs",
+       "-2.54 mm",
+       0,
+       "14 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "5.1 mm",
+       0
+      ]
+     ],
+     "length": "96 mm",
+     "color": "#3f7fd1",
+     "d": "1.4 mm"
+    },
+    {
+     "path": [
+      [
+       "pi_plugs",
+       "-5.08 mm",
+       0,
+       "14 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "2.5 mm",
+       0
+      ]
+     ],
+     "length": "94 mm",
+     "color": "#e3b52c",
+     "d": "1.4 mm"
+    },
+    {
+     "path": [
+      [
+       "pi_plugs",
+       "-5.08 mm",
+       "-2.54 mm",
+       "14 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "0 mm",
+       0
+      ]
+     ],
+     "length": "93 mm",
+     "color": "#2b2d30",
+     "d": "1.4 mm"
+    }
+   ]
+  },
+  {
+   "title": "Breathe on it",
+   "duration": "9 s",
+   "expect": [
+    "stand on dock"
+   ],
+   "inputs": [
+    "dock.air_gap >= 50 mm"
+   ],
+   "ropes": [
+    {
+     "path": [
+      [
+       "pi_plugs",
+       0,
+       0,
+       "14 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_a",
+       "dock.power_y - 0.7 mm",
+       "27.5 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_b",
+       "dock.power_y - 0.7 mm",
+       "23.5 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "-5.1 mm",
+       0
+      ]
+     ],
+     "color": "#e0483e",
+     "d": "1.4 mm"
+    },
+    {
+     "path": [
+      [
+       "pi_plugs",
+       "-2.54 mm",
+       0,
+       "14 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_a",
+       "dock.data_y + 0.7 mm",
+       "27.5 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_b",
+       "dock.data_y + 0.7 mm",
+       "23.5 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "5.1 mm",
+       0
+      ]
+     ],
+     "color": "#3f7fd1",
+     "d": "1.4 mm"
+    },
+    {
+     "path": [
+      [
+       "pi_plugs",
+       "-5.08 mm",
+       0,
+       "14 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_a",
+       "dock.data_y - 0.7 mm",
+       "27.5 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_b",
+       "dock.data_y - 0.7 mm",
+       "23.5 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "2.5 mm",
+       0
+      ]
+     ],
+     "color": "#e3b52c",
+     "d": "1.4 mm"
+    },
+    {
+     "path": [
+      [
+       "pi_plugs",
+       "-5.08 mm",
+       "-2.54 mm",
+       "14 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_a",
+       "dock.power_y + 0.7 mm",
+       "27.5 mm"
+      ],
+      [
+       "dock",
+       "dock.guide_b",
+       "dock.power_y + 0.7 mm",
+       "23.5 mm"
+      ],
+      [
+       "sensor_plugs",
+       0,
+       "0 mm",
+       0
+      ]
+     ],
+     "color": "#2b2d30",
+     "d": "1.4 mm"
+    }
+   ],
+   "steps": [
+    {
+     "t": "0.6 s",
+     "for": "0.4 s",
+     "change": "breath",
+     "opacity": 0.6,
+     "button": "Breathe on the pod"
+    },
+    {
+     "t": "0.8 s",
+     "for": "0.1 s",
+     "set": "breath",
+     "to": 1
+    },
+    {
+     "t": "3 s",
+     "for": "0.5 s",
+     "change": "breath",
+     "opacity": 0
+    },
+    {
+     "t": "3.2 s",
+     "for": "0.1 s",
+     "set": "breath",
+     "to": 0
+    }
+   ]
+  }
+ ]
+}

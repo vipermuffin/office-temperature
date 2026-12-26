@@ -1,0 +1,14 @@
+partdown 3
+part "M2.5 screw" {
+  material "304 stainless"
+  color "#b9bdc2"
+  bought
+  designation "M2.5 x 8 pan head"
+  sketch shank_plan on xy { shank = circle(d: 2.5 mm) }
+  shank = extrude(shank_plan, 8 mm, down: true)
+  sketch head_plan on xy { head = circle(d: 5 mm) }
+  head = extrude(head_plan, 1.8 mm)
+  sketch slot_plan on head.top { cross = rect(3 mm, 0.7 mm) + rect(0.7 mm, 3 mm) }
+  drive = cut(slot_plan, depth: 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,168 @@
+partdown 3
+part "Dock" {
+  material "PETG"
+  color "#d6d0c4"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: these three are measured; the width is at the case's corners, which stand 0.2 mm proud each side.
+  param case_l = 72 mm in 66..76 mm "Pi case length"
+  param case_w = 36.4 mm in 32..40 mm "Pi case width"
+  param case_h = 12.2 mm in 10..18 mm "Pi case height"
+  // why: both are measured, at the adapter's thick end and without its metal plug.
+  param adapter_w = 20.5 mm in 16..28 mm "HDMI adapter width"
+  param adapter_l = 28.5 mm in 24..45 mm "HDMI adapter length"
+  // why: distance through open air keeps the Pi's heat from the sensor; the wires reach about 10 mm more once twisted.
+  param air_gap = 80 mm in 50..95 mm "Air between Pi case and sensor pod"
+  param jumper = 150 mm in 100..300 mm "Jumper wire length, plugs included"
+  // why: spacing keeps the power pair from coupling noise into the I2C pair.
+  param pair_gap = 11 mm in 9.5..11 mm "Space between the two wire pairs"
+  param pair_eye = 4 mm in 3..4.4 mm "Holder size for a twisted pair"
+  param deck = 4 mm in 3..6 mm "Deck thickness"
+
+  let cl = case_l / 2
+  let cw = case_w / 2
+  let pod_x = cl + air_gap + 13 mm
+  let pod_y = -7 mm
+  let power_y = pod_y - pair_gap / 2
+  let data_y = pod_y + pair_gap / 2
+  let rest = deck + 4 mm
+  let hdmi_x = 20.1 mm
+  let grip_y = cw + 1 mm + adapter_l - 7.5 mm
+  let usb_x = -8.9 mm
+  let power_x = -21.5 mm
+  let lid_z = rest + case_h + 0.4 mm
+  let guide_a = cl + 20 mm
+  let guide_b = cl + 55 mm
+
+  // One flat plate carries the Pi, a slim arm and the pad for the sensor pod.
+  sketch deck_plan on xy {
+    tray = rect(case_l + 10 mm, case_w + 49 mm, center: [0, 16 mm], corner: [8 mm, 4.4 mm, 8 mm, 8 mm])
+    arm = rect(pod_x, 20 mm, center: [pod_x / 2, pod_y])
+    pad = rect(34 mm, 38 mm, center: [pod_x, pod_y], corner: [4.4 mm, 8 mm, 8 mm, 4.4 mm])
+    outline = round(tray + arm + pad, 4.4 mm)
+  }
+  plate = extrude(deck_plan, deck)
+  // Softens the edge that hands and cables touch.
+  soft_rim = chamfer(edges(plate.top, plate.sides), 1 mm)
+
+  // Openings under the case let cool air rise around it.
+  sketch vent_plan on plate.top {
+    vents = repeat(slot(from: [0, -8 mm], to: [0, 8 mm], width: 8 mm), at: [[-20 mm, 0], [-7 mm, 0], [7 mm, 0], [20 mm, 0]])
+  }
+  case_vents = cut(vent_plan)
+
+  // The arm is two thin rails, so little heat can creep along it.
+  sketch window_plan on plate.top {
+    first = rect(guide_a - 4 mm - cl - 9 mm, 11 mm, center: [(guide_a - 4 mm + cl + 9 mm) / 2, pod_y], corner: 2 mm)
+    middle = rect(guide_b - guide_a - 8 mm, 11 mm, center: [(guide_a + guide_b) / 2, pod_y], corner: 3 mm)
+    last = rect(pod_x - 21 mm - guide_b - 4 mm, 11 mm, center: [(pod_x - 21 mm + guide_b + 4 mm) / 2, pod_y], corner: 3 mm)
+  }
+  arm_windows = cut(window_plan)
+
+  // Two rails lift the case for airflow below it.
+  sketch rail_plan on plate.top {
+    left_rail = rect(5 mm, case_w - 3 mm, center: [-cl + 5 mm, 0])
+    right_rail = rect(5 mm, case_w - 3 mm, center: [cl - 5 mm, 0])
+  }
+  case_rails = extrude(rail_plan, 4 mm)
+
+  // Low stops keep the case square, clear of its ports.
+  sketch stop_plan on plate.top {
+    front_left = rect(10 mm, 2.4 mm, center: [-cl + 8 mm, -cw - 1.5 mm])
+    front_right = rect(10 mm, 2.4 mm, center: [cl - 8 mm, -cw - 1.5 mm])
+    back_left = rect(5 mm, 2.4 mm, center: [-cl + 3 mm, cw + 1.5 mm])
+    back_mid = rect(6 mm, 2.4 mm, center: [2 mm, cw + 1.5 mm])
+  }
+  stops = extrude(stop_plan, 9 mm)
+
+  // The case tips in under this fixed hook first.
+  sketch hook_side on xz {
+    hook = polygon([[-cl - 3.3 mm, deck - 1 mm], [-cl - 0.3 mm, deck - 1 mm], [-cl - 0.3 mm, lid_z], [-cl + 1.2 mm, lid_z], [-cl + 1.2 mm, lid_z + 1 mm], [-cl - 0.8 mm, lid_z + 3 mm], [-cl - 3.3 mm, lid_z + 3 mm]])
+  }
+  case_hook = extrude(hook_side, 16 mm, both: true)
+
+  // This springy finger then snaps over the lid, beside the SD card slot.
+  sketch finger_side on xz(-7.5 mm) {
+    finger = polygon([[cl + 0.1 mm, deck - 1 mm], [cl + 1.6 mm, deck - 1 mm], [cl + 1.6 mm, lid_z + 2 mm], [cl + 3.8 mm, lid_z + 5 mm], [cl + 2 mm, lid_z + 5 mm], [cl - 1.1 mm, lid_z + 1.2 mm], [cl - 1.1 mm, lid_z], [cl + 0.1 mm, lid_z]])
+  }
+  case_finger = extrude(finger_side, 8 mm, down: true)
+
+  // Carries the HDMI adapter by its thick end so the cable's weight stays off the Pi's socket.
+  sketch saddle_plan on plate.top {
+    saddle = rect(adapter_w + 5.8 mm, 13 mm, center: [hdmi_x, grip_y], corner: 1.5 mm)
+  }
+  adapter_saddle = extrude(saddle_plan, 10 mm)
+  sketch channel_plan on adapter_saddle.top { channel = rect(adapter_w + 1 mm, 23 mm, center: [hdmi_x, grip_y]) }
+  adapter_channel = cut(channel_plan, depth: 6 mm)
+
+  // Holds the two USB leads so a tug doesn't reach the Pi.
+  sketch lead_plan on plate.top {
+    usb = rect(9 mm, 8 mm, center: [usb_x, cw + 34.5 mm], corner: 1.5 mm)
+    power = rect(9 mm, 8 mm, center: [power_x, cw + 34.5 mm], corner: 1.5 mm)
+  }
+  lead_saddles = extrude(lead_plan, 10.5 mm)
+  sketch groove_side on xz {
+    usb_groove = circle(d: 5.4 mm, center: [usb_x, deck + 10.4 mm])
+    power_groove = circle(d: 5.4 mm, center: [power_x, deck + 10.4 mm])
+  }
+  lead_grooves = cut(groove_side)
+
+  // Tunnels for ordinary cable ties, up to 3.6 mm wide.
+  sketch tie_side on yz {
+    adapter_tie = rect(5 mm, 2.4 mm, center: [grip_y, deck + 1.3 mm])
+  }
+  adapter_tie_tunnel = cut(tie_side)
+  sketch lead_tie_side on yz {
+    lead_tie = rect(4.5 mm, 2.4 mm, center: [cw + 34.5 mm, deck + 3.6 mm])
+  }
+  lead_tie_tunnels = cut(lead_tie_side)
+
+  // Thin upright guides hold each twisted pair on its own: power at the front, I2C at the back.
+  sketch guide_a_side on yz(guide_a - 1.5 mm) {
+    blade_a = polygon([[pod_y - 9 mm, deck - 1 mm], [pod_y + 9 mm, deck - 1 mm], [pod_y + 9 mm, 32 mm], [pod_y - 9 mm, 32 mm]], corner: [0, 0, 1.5 mm, 1.5 mm])
+    gap_a = rect(pair_gap - 7 mm, 14 mm, center: [pod_y, 32 mm], corner: 1 mm)
+    eye_a_power = circle(d: pair_eye, center: [power_y, 27.5 mm])
+    eye_a_data = circle(d: pair_eye, center: [data_y, 27.5 mm])
+    throat_a_power = rect(2.4 mm, 7 mm, center: [power_y, 31.0 mm])
+    throat_a_data = rect(2.4 mm, 7 mm, center: [data_y, 31.0 mm])
+    outline = blade_a - gap_a - eye_a_power - eye_a_data - throat_a_power - throat_a_data
+  }
+  wire_guide_a = extrude(guide_a_side, 3 mm)
+  sketch guide_b_side on yz(guide_b - 1.5 mm) {
+    blade_b = polygon([[pod_y - 9 mm, deck - 1 mm], [pod_y + 9 mm, deck - 1 mm], [pod_y + 9 mm, 28 mm], [pod_y - 9 mm, 28 mm]], corner: [0, 0, 1.5 mm, 1.5 mm])
+    gap_b = rect(pair_gap - 7 mm, 14 mm, center: [pod_y, 28 mm], corner: 1 mm)
+    eye_b_power = circle(d: pair_eye, center: [power_y, 23.5 mm])
+    eye_b_data = circle(d: pair_eye, center: [data_y, 23.5 mm])
+    throat_b_power = rect(2.4 mm, 7 mm, center: [power_y, 27.0 mm])
+    throat_b_data = rect(2.4 mm, 7 mm, center: [data_y, 27.0 mm])
+    outline = blade_b - gap_b - eye_b_power - eye_b_data - throat_b_power - throat_b_data
+  }
+  wire_guide_b = extrude(guide_b_side, 3 mm)
+
+  // The sensor pod drops over this post and lifts straight off.
+  sketch post_plan on plate.top { post = rect(10 mm, 12 mm, center: [pod_x, pod_y], corner: 2 mm) }
+  pod_post = extrude(post_plan, 7 mm, draft: 1 deg)
+  post_rim = chamfer(edges(pod_post.end), 0.8 mm)
+
+  // Recesses for stick-on rubber feet, 10 mm across.
+  feet = hole(plate.bottom, at: [[-cl + 4 mm, -14 mm, 0], [-cl + 4 mm, cw + 32 mm, 0], [cl - 4 mm, cw + 32 mm, 0], [cl - 4 mm, -14 mm, 0], [pod_x, pod_y, 0]], d: 10.5 mm, depth: 1 mm)
+
+  frame print_bed = place(plate.bottom, at: [0, 0])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame case_seat = place(origin: [0, 0, rest], z: [0, 0, 1])
+  frame pod_seat = place(origin: [pod_x, pod_y, deck], z: [0, 0, 1])
+  frame hdmi_port = place(origin: [hdmi_x, cw, rest + 6.5 mm], z: [0, 0, 1])
+  frame usb_port = place(origin: [usb_x, cw, rest + 6.4 mm], z: [0, 0, 1])
+  frame power_port = place(origin: [power_x, cw, rest + 6.4 mm], z: [0, 0, 1])
+  // The longest wire's run: two 14 mm plugs, the bend over the Pi, then guide to guide to the pod.
+  let hop_a = sqrt((guide_a - 22.5 mm) * (guide_a - 22.5 mm) + 8.7 mm * 8.7 mm + 8.5 mm * 8.5 mm)
+  let hop_b = guide_b - guide_a + 0.3 mm
+  let hop_c = sqrt((pod_x - 20 mm - guide_b) * (pod_x - 20 mm - guide_b) + 5.5 mm * 5.5 mm + 2 mm * 2 mm)
+  let wire_run = 28 mm + 12 mm + hop_a + hop_b + hop_c
+  // why: a tight hand twist, about one turn every 10 mm, shortens the free wire by up to 8%.
+  let twist_loss = (jumper - 28 mm) * 0.08
+  // why: 8 mm spare lets the pod rise clear of its 7 mm post.
+  check jumper - wire_run - twist_loss >= 8 mm
+  check min_wall >= 1 mm
+}

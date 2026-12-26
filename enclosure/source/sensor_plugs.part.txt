@@ -1,0 +1,15 @@
+partdown 3
+part "Jumper plugs at the sensor" {
+  material "ABS"
+  color "#2b2d31"
+  bought
+  designation ""
+  param vin: count = 0 in 0..1 "Vin plug on its own (1)"
+  let spots = [[[0, 0], [2.54 mm, 0], [5.08 mm, 0]], [[-5.08 mm, 0], [-5.08 mm, 0], [-5.08 mm, 0]]][vin]
+  // rough: which end is Vin follows the board's printed labels; the 3Vo pin stays empty.
+  sketch plan on yz { plugs = repeat(rect(2.56 mm, 2.56 mm), at: spots) }
+  plugs = extrude(plan, 14 mm)
+  sketch bore_plan on yz(14 mm) { bores = repeat(rect(0.8 mm, 0.8 mm), at: spots) }
+  bores = cut(bore_plan, depth: 8 mm)
+  frame seat = place(origin: [14 mm, 0, 0], z: [0, 0, 1])
+}

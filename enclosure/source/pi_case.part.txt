@@ -1,0 +1,42 @@
+partdown 3
+part "Pi Zero in its case" {
+  material "Polycarbonate" (density: 1200 kg/m3)
+  color "#26272b"
+  bought
+  designation "Adafruit 3252 with Pi Zero"
+
+  param case_l = 72 mm "Length"
+  param case_w = 36.4 mm "Width"
+  param case_h = 12.2 mm "Height"
+  // rough: outside size only, with the parts you see through the clear lid.
+  sketch tub_plan on xy { outline = rect(case_l, case_w, corner: 5 mm) }
+  tub = extrude(tub_plan, case_h)
+  sketch recess_plan on tub.top { recess = rect(65 mm, 30.4 mm, corner: 3 mm) }
+  recess = cut(recess_plan, depth: case_h - 5 mm)
+  color recess.floor "#2f7d4f"
+  sketch chip_plan on recess.floor { chip = rect(12 mm, 12 mm, center: [3 mm, 1 mm]) }
+  processor = extrude(chip_plan, 1.2 mm)
+  sketch metal_plan on recess.floor {
+    hdmi = rect(11.2 mm, 7.6 mm, center: [20.1 mm, 11.5 mm])
+    usb = rect(7.6 mm, 5.6 mm, center: [-8.9 mm, 12.5 mm])
+    power = rect(7.6 mm, 5.6 mm, center: [-21.5 mm, 12.5 mm])
+    sd = rect(12 mm, 12 mm, center: [24 mm, -2 mm])
+  }
+  sockets = extrude(metal_plan, 3 mm)
+  color sockets "#c3c6ca"
+  // Port and card openings in the case wall.
+  sketch port_side on tub.back {
+    ports = rect(13 mm, 5 mm, center: [-20.1 mm, 6.7 mm]) + rect(9 mm, 5 mm, center: [8.9 mm, 6.7 mm]) + rect(9 mm, 5 mm, center: [21.5 mm, 6.7 mm])
+  }
+  ports = cut(port_side, depth: 4 mm)
+  sketch card_side on tub.right { slot_gap = rect(13 mm, 8 mm, center: [-1.5 mm, 9 mm]) }
+  card_opening = cut(card_side, depth: 4 mm)
+  // The 40-pin header stands in the case's open slot, pin 1 toward the sensor.
+  sketch strip_plan on recess.floor { strip = rect(50.8 mm, 5.08 mm, center: [0, -11.5 mm]) }
+  header_strip = extrude(strip_plan, 2.5 mm)
+  sketch pin_plan on header_strip.top { pins = repeat(rect(0.64 mm, 0.64 mm), at: grid(center: [0, -11.5 mm], count: [20, 2], step: [2.54 mm, 2.54 mm])) }
+  pins = extrude(pin_plan, 6 mm)
+  color pins "#d8b04a"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame pin_one = place(origin: [24.13 mm, -10.23 mm, 7.5 mm], z: [0, 0, 1])
+}

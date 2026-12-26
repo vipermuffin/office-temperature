@@ -1,0 +1,17 @@
+partdown 3
+part "Micro USB plug" {
+  material "ABS"
+  color "#2b2d31"
+  bought
+  param power: count = 0 in 0..1 "Power lead (1) or USB lead (0)"
+  designation "Adafruit 1099 and 1995"
+  // rough: plug sizes are typical ones; the lead carries on past the saddle.
+  sketch grip_plan on xy(-3.6 mm) { grip = rect(10.4 mm, 17 mm, center: [0, 9.5 mm], corner: 1.5 mm) }
+  grip = extrude(grip_plan, 7.2 mm)
+  sketch lead_plan on grip.back { lead = circle(d: 4.4 mm) }
+  lead = extrude(lead_plan, 26 mm)
+  sketch tip_plan on xy(-0.9 mm) { tip = rect(6.8 mm, 4 mm, center: [0, -0.5 mm]) }
+  tip = extrude(tip_plan, 1.8 mm)
+  color tip "#c3c6ca"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

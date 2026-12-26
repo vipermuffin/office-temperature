@@ -1,0 +1,34 @@
+partdown 3
+part "Mini HDMI adapter" {
+  material "ABS"
+  color "#eeeeea"
+  bought
+  designation "Adafruit 2819"
+  // why: the thick end, slim end and length are measured; where the taper starts is judged from the photo.
+  param adapter_w = 20.5 mm "Width at the thick end"
+  param adapter_h = 12.2 mm "Height at the thick end"
+  param neck_w = 13.6 mm "Width at the slim end"
+  param neck_h = 8.5 mm "Height at the slim end"
+  param body_l = 28.5 mm "Length without the plug"
+  let front = 1 mm
+  let back = front + body_l
+  let neck_end = front + 8 mm
+  let thick_start = front + 15 mm
+  // The outline from above, slim at the Pi.
+  sketch body_plan on xy(-adapter_h / 2) {
+    outline = polygon([[-neck_w / 2, front], [neck_w / 2, front], [neck_w / 2, neck_end], [adapter_w / 2, thick_start], [adapter_w / 2, back], [-adapter_w / 2, back], [-adapter_w / 2, thick_start], [-neck_w / 2, neck_end]], corner: 1.5 mm)
+  }
+  body = extrude(body_plan, adapter_h)
+  // The slim end is thinner as well as narrower.
+  sketch neck_side on yz {
+    above = polygon([[front - 1 mm, neck_h / 2], [neck_end, neck_h / 2], [thick_start, adapter_h / 2], [thick_start, adapter_h], [front - 1 mm, adapter_h]])
+    below = polygon([[front - 1 mm, -neck_h / 2], [neck_end, -neck_h / 2], [thick_start, -adapter_h / 2], [thick_start, -adapter_h], [front - 1 mm, -adapter_h]])
+  }
+  neck_taper = cut(neck_side)
+  sketch jack_plan on body.back { jack = rect(15 mm, 5.5 mm) }
+  jack = cut(jack_plan, depth: 10 mm)
+  sketch tip_plan on xy(-1.4 mm) { tip = rect(10.4 mm, 5 mm, center: [0, -0.5 mm]) }
+  tip = extrude(tip_plan, 2.6 mm)
+  color tip "#d8b04a"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
