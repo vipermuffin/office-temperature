@@ -1,8 +1,6 @@
 # Office temperature and humidity monitor: requirements
 
-Status: **draft, awaiting approval** (2026-12-25)
-
-Items marked *(proposed)* are suggested defaults that have not been explicitly confirmed.
+Status: **approved** (2026-12-26). Items marked *(proposed)* were accepted as written.
 
 ## Purpose
 
