@@ -189,7 +189,7 @@ Writing the card again erases the history, so export first.
 
 ## Trying it on a Mac
 
-Use Apple's `/usr/bin/python3`. PyQt5 crashes under Homebrew's Python 3.14 on this Mac.
+Use Apple's `/usr/bin/python3`. Homebrew's Python 3.14 also works, but only if you write `--speed=60` with the equals sign: with a space, macOS takes the `60` for a file to open and the app crashes.
 
 ```bash
 cd /Volumes/FastData/projects/office-temperature
@@ -202,7 +202,7 @@ cd /Volumes/FastData/projects/office-temperature
 To run the simulated clock 60 times faster:
 
 ```bash
-.venv/bin/python -m office_monitor --simulate --speed 60
+.venv/bin/python -m office_monitor --simulate --speed=60
 ```
 
 Simulated history is kept in `~/office-monitor/simulated`, and simulated exports in `exports/simulated` in the project.

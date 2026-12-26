@@ -4,7 +4,7 @@ Written 2026-12-26, at the end of the session that designed and built the first 
 
 ## Where things stand
 
-The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 219 tests pass. **It has only run on the Mac with a simulated sensor, never on a Pi.** The owner has seen the mockups and approved them, but has not yet reviewed the finished app.
+The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 219 tests pass. **It has only run on the Mac with a simulated sensor, never on a Pi.** The owner has run the simulated version on the Mac and is happy with it. The SD card has not been prepared yet.
 
 | Read | For |
 |---|---|
@@ -16,12 +16,8 @@ The app, SD card scripts and README are written, reviewed and committed on `main
 
 ## Next steps
 
-1. **Owner tries the app on the Mac** and gives feedback:
-   ```bash
-   cd /Volumes/FastData/projects/office-temperature && .venv/bin/python -m office_monitor --simulate --speed 60
-   ```
-2. **Owner sets up the Pi**, following the README.
-3. **Work through the Pi checks** below and fix what they turn up.
+1. **Owner sets up the Pi**, following the README from "Write the SD card".
+2. **Work through the Pi checks** below and fix what they turn up.
 
 **Waiting on the owner:** is the 65" TV an OLED? If so, offer a slow, slight shift of the picture to prevent burn-in. Not designed or agreed yet.
 
@@ -35,7 +31,7 @@ The app, SD card scripts and README are written, reviewed and committed on `main
 - Screen shutoff (`swayidle` and `wlopm`), if used.
 - The desktop icon: whether it starts directly or asks first, and whether its picture shows.
 - Where the calendar opens in the export dialog.
-- Anything specific to Python 3.13. Tests ran on 3.9 only.
+- Anything specific to Python 3.13. All tests pass on 3.9 and 3.14, but 3.13 itself has not been tried.
 
 ## How the owner wants to work
 
@@ -45,7 +41,7 @@ The app, SD card scripts and README are written, reviewed and committed on `main
 
 ## Things worth knowing
 
-- **Mac Python:** `.venv` uses Apple's Python 3.9. PyQt5 crashes under Homebrew's Python 3.14.
+- **Mac Python:** `.venv` uses Apple's Python 3.9. Homebrew's Python 3.14 crashed as Qt started, but no longer does since the owner updated Homebrew (PyQt5 5.15.13). One crash remains there, on the Mac only: `--speed 60` with a space makes macOS open "60" as a file. Use `--speed=60`. Passing the full `sys.argv` to `QApplication` does not fix it.
 - **Code limits:** Python 3.9 to 3.13, PyQt5 and the standard library only. The Pi has no network, so everything must already be in the Pi OS desktop image.
 - **Direct sensor access is deliberate:** Linux's `si7020` driver holds the I2C clock, which the original Pi handles poorly. The owner's old sensor needed 5 kHz and had bit errors. If this one struggles, lower the bus speed first (see README).
 - **Graph lines are drawn in short pieces on purpose.** One long line took about 8 times longer to draw.
