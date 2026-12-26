@@ -40,11 +40,14 @@ Everything except `graph`, `window` and `export` is free of UI code, so it can b
 
 ## Sensor [S1-S3]
 
-- A Qt timer fires every 10 seconds, and each reading takes about 50 ms.
-- The app talks to the sensor directly through `/dev/i2c-1` using only the standard library: address 0x40, "no hold" humidity command 0xF5, a short wait, then 0xE0 for the matching temperature. Every humidity reading's checksum is verified.
+- A Qt timer fires every 10 seconds, and each reading takes under 100 ms.
+- The app talks to the sensor directly through `/dev/i2c-1` using only the standard library: address 0x40, with separate "no hold" commands for humidity (0xF5) and temperature (0xF3), and a short wait before reading each result.
+- **Bus speed:** 100 kHz, the Pi's default. The sensor supports up to 400 kHz. It can be lowered with one line in `config.txt`, such as `dtparam=i2c_arm_baudrate=10000`, without changing the app.
+- **Bit errors:** both values are sent with an 8-bit checksum, and a value that fails it is never used. The checksum catches every 1, 2 and 3-bit error. An all-zero reply passes the checksum, so readings outside the sensor's physical range are rejected too.
+- The app does not use the 0xE0 shortcut for temperature, because that reply has no checksum.
 - **Why not the kernel driver:** Linux has one (`si7020`), but it makes the sensor hold the I2C clock while measuring, which the original Pi's I2C hardware is known to handle poorly. It also only finds a sensor present at boot. Direct access avoids both, so the app recovers if the sensor is unplugged and reconnected.
 - Humidity is limited to 0-100%, then calibration offsets are applied, then dew point is calculated (Magnus formula).
-- A failed read is retried once. If that fails, the reading is recorded as missing and the fault screen shows. The next good reading clears it.
+- A failed read is tried up to 3 times. If all fail, the reading is recorded as missing and the fault screen shows. The next good reading clears it. Retries are counted in the log, so an unreliable connection is noticeable even when every reading succeeds.
 - The simulated sensor produces HVAC-like cycles, and can be told to fail so the fault screen can be tested.
 
 ## Live window [D4-D7, O3]
