@@ -1,0 +1,135 @@
+partdown 3
+part "Pi cover" {
+  material "PETG"
+  color "#6f8f86"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  use dock = part("dock.part")
+
+  // rough: an estimate that leaves about 10 mm for the wires to bend above their plugs. Measure from the deck's flat top.
+  param wire_h = 35 mm in 26..45 mm "Wire height above the deck"
+  // rough: typical HDMI plug and lead sizes, not measured.
+  param plug_w = 22 mm in 16..28 mm "HDMI plug width"
+  param plug_h = 12 mm in 8..18 mm "HDMI plug height"
+  param lead_d = 4.4 mm in 3..7 mm "USB and power lead thickness"
+  param wall = 2 mm in 1.6..3 mm "Wall thickness"
+  // why: room to drop over the printed deck, on each side.
+  param gap = 0.3 mm in 0.2..0.6 mm "Gap around the deck"
+  // why: the dock may stand only 2.25 mm up, on 3.25 mm feet in 1 mm recesses.
+  param hook_drop = 2 mm in 1.8..4 mm "Snap depth below the deck"
+  param grip = 1.3 mm in 1..1.8 mm "Snap hook reach"
+  // why: the user's Pi case sits slightly loose, so the arms press on it lightly.
+  param press = 0.65 mm in 0.3..1.2 mm "Arm squeeze on the Pi case"
+  param arm_t = 1.8 mm in 1.4..3 mm "Arm thickness"
+
+  // The deck's edges, as the dock was printed.
+  let half_x = dock.case_l / 2 + 5 mm
+  let mid_y = 16 mm
+  let half_y = (dock.case_w + 49 mm) / 2
+  let ix = half_x + gap
+  let iy = half_y + gap
+  let roof_in = dock.deck + wire_h + 1 mm
+  let top = roof_in + wall
+  let case_top = dock.deck + 4 mm + dock.case_h
+  let foot = case_top - press
+
+  // A box that follows the deck's outline.
+  sketch box_plan on xy {
+    outline = rect(2 * ix + 2 * wall, 2 * iy + 2 * wall, center: [0, mid_y], corner: [8 mm + gap + wall, 4.4 mm + gap + wall, 8 mm + gap + wall, 8 mm + gap + wall])
+  }
+  box = extrude(box_plan, top)
+  // A broad bevel lightens the look, and prints without supports.
+  top_rim = chamfer(edges(box.top, box.sides), 4 mm)
+  hollow = shell(open: box.bottom, wall: wall)
+
+  // Slits in the roof let the Pi's warm air rise out, on the side away from the sensor.
+  sketch roof_plan on box.top {
+    slits = repeat(slot(from: [0, -13 mm], to: [0, 13 mm], width: 2.2 mm), at: row(from: [-22 mm, 0], to: [18 mm, 0], count: 9))
+  }
+  roof_slits = cut(roof_plan, depth: wall + 1 mm)
+
+  // Slanted louvres in the front and left walls let cool air in.
+  sketch front_louvre_plan on box.front {
+    louvre = turn(rect(16 mm, 2 mm), 45 deg)
+    front_left = repeat(louvre, at: row(from: [-26.6 mm, 18 mm], to: [-14.6 mm, 18 mm], count: 3))
+    front_right = repeat(louvre, at: row(from: [14.6 mm, 18 mm], to: [26.6 mm, 18 mm], count: 3))
+  }
+  front_louvres = cut(front_louvre_plan, depth: wall + 1 mm)
+  sketch left_louvre_plan on box.left {
+    louvre = turn(rect(16 mm, 2 mm), 45 deg)
+    left_louvres = repeat(louvre, at: [[12 mm, 18 mm], [6 mm, 18 mm], [-26.5 mm, 18 mm], [-31.5 mm, 18 mm]])
+  }
+  left_louvres = cut(left_louvre_plan, depth: wall + 1 mm)
+
+  // Open at the bottom, so the cover drops straight over the sensor wires.
+  sketch wire_plan on yz(half_x + 5 mm) { wire_slot = rect(13 mm, wire_h + 7 mm, center: [-8.5 mm, (wire_h - 7 mm) / 2 + 1 mm], corner: [0, 0, 3 mm, 3 mm]) }
+  wire_slot = cut(wire_plan, depth: 8 mm)
+  // Clears the arm that carries the sensor, and its rounded corners.
+  sketch arm_plan on yz(half_x + 5 mm) { arm_gap = rect(31 mm, 8 mm, center: [-7.5 mm, dock.deck + 0.4 mm - 4 mm]) }
+  arm_gap = cut(arm_plan, depth: 8 mm)
+
+  // Openings for the HDMI plug and both leads, also open at the bottom.
+  sketch cable_plan on xz(2 mm - mid_y - half_y) {
+    hdmi = rect(plug_w + 3 mm, dock.deck + 10.5 mm + plug_h / 2 + 2 mm + 2 mm, center: [dock.hdmi_x, (dock.deck + 10.5 mm + plug_h / 2) / 2], corner: [0, 0, 2 mm, 2 mm])
+    usb = rect(lead_d + 2.4 mm, 20 mm + lead_d / 2, center: [dock.usb_x, 8.4 mm + lead_d / 4], corner: [0, 0, 2 mm, 2 mm])
+    power = rect(lead_d + 2.4 mm, 20 mm + lead_d / 2, center: [dock.power_x, 8.4 mm + lead_d / 4], corner: [0, 0, 2 mm, 2 mm])
+  }
+  cable_openings = cut(cable_plan, depth: 8 mm)
+
+  // Two sloped arms press on the Pi case. The slope makes them springy, and prints without supports.
+  let slope = arm_t * sqrt(2)
+  let rise = roof_in + 0.5 mm - foot
+  let tip_x = 35 mm - slope - rise
+  // why: they land across the case's back rim, where its height was measured.
+  sketch arm_side on xz {
+    right_leaf = polygon([[tip_x, foot], [tip_x + slope, foot], [tip_x + slope + rise, foot + rise], [tip_x + rise, foot + rise]])
+    // Flared roots spread the bending where the arms meet the roof.
+    right_root = polygon([[tip_x + rise - 3.5 mm, roof_in + 0.5 mm], [tip_x + rise - 3.5 mm, roof_in - 3 mm], [tip_x + slope + rise - 3.5 mm, roof_in - 3 mm], [tip_x + slope + rise + 1.5 mm, roof_in], [tip_x + slope + rise + 1.5 mm, roof_in + 0.5 mm]])
+    leaves = right_leaf + right_root + mirror(right_leaf + right_root, across: y)
+  }
+  arms = extrude(arm_side, 9 mm, from: -18 mm)
+
+  // Slits free five strips of wall, so each can flex outward and snap.
+  let tab_l = 24 mm
+  sketch side_slit_plan on yz {
+    slit = rect(1 mm, tab_l + 2 mm, center: [0, tab_l / 2 - 1 mm])
+    outline = repeat(slit, at: [[39.5 mm, 0], [52.5 mm, 0]])
+  }
+  back_slits = cut(side_slit_plan)
+  sketch left_slit_plan on yz(-half_x + 3 mm) { slits = repeat(rect(1 mm, tab_l + 2 mm, center: [0, tab_l / 2 - 1 mm]), at: [[5.5 mm, 0], [18.5 mm, 0]]) }
+  left_slits = cut(left_slit_plan, depth: 8 mm)
+  sketch right_slit_plan on yz(half_x + 5 mm) { slits = repeat(rect(1 mm, tab_l + 2 mm, center: [0, tab_l / 2 - 1 mm]), at: [[13.5 mm, 0], [26.5 mm, 0]]) }
+  right_slits = cut(right_slit_plan, depth: 8 mm)
+  sketch front_slit_plan on xz(half_y - mid_y + 5 mm) { slits = repeat(rect(1 mm, tab_l + 2 mm, center: [0, tab_l / 2 - 1 mm]), at: [[-6.5 mm, 0], [6.5 mm, 0]]) }
+  front_slits = cut(front_slit_plan, depth: 8 mm)
+
+  // Each strip ends in a hook that catches the deck's bottom edge.
+  // why: the catch slopes at 35 degrees, so it outholds the arms but still pulls off by hand.
+  let z0 = 0.7 * gap - 0.2 mm
+  let hook_shape = formula(way, at, is: polygon([[at + way * wall, 4 mm], [at + way * wall, 0.5 mm - hook_drop], [at + way * (wall - 0.5 mm), -hook_drop], [at - way * (grip - 0.8 mm), -hook_drop], [at - way * grip, 0.8 mm - hook_drop], [at - way * grip, z0 - 0.7 * grip], [at, z0], [at, 4 mm]]))
+  sketch right_front_hook on xz(-20 mm) { hook = hook_shape(1, ix) }
+  right_hook = extrude(right_front_hook, 12 mm, both: true)
+  sketch left_front_hook on xz(-12 mm) { hook = hook_shape(-1, -ix) }
+  left_hook = extrude(left_front_hook, 12 mm, both: true)
+  sketch back_hook_side on xz(-46 mm) { hooks = hook_shape(1, ix) + hook_shape(-1, -ix) }
+  back_hooks = extrude(back_hook_side, 12 mm, both: true)
+  sketch front_hook_side on yz { hook = hook_shape(-1, mid_y - iy) }
+  front_hook = extrude(front_hook_side, 12 mm, both: true)
+
+  // Small ledges stop the cover from being pushed down too far.
+  // why: 0.2 mm above the deck lets the hooks pass fully even on a tight print.
+  let ledge = formula(way, at, is: polygon([[at + way * 0.5 mm, dock.deck + 0.2 mm], [at - way * 2.6 mm, dock.deck + 0.2 mm], [at - way * 2.6 mm, dock.deck + 1.6 mm], [at + way * 0.5 mm, dock.deck + 4.7 mm]]))
+  sketch side_ledge_plan on xz(-33 mm) { ledges = ledge(1, ix) + ledge(-1, -ix) }
+  side_ledges = extrude(side_ledge_plan, 4 mm, both: true)
+  sketch front_ledge_plan on yz { ledges = ledge(-1, mid_y - iy) }
+  front_ledge_a = extrude(front_ledge_plan, 4 mm, from: -22 mm)
+  front_ledge_b = extrude(front_ledge_plan, 4 mm, from: 18 mm)
+  sketch back_ledge_plan on yz { ledges = ledge(1, mid_y + iy) }
+  back_ledge_a = extrude(back_ledge_plan, 4 mm, from: -1 mm)
+  back_ledge_b = extrude(back_ledge_plan, 4 mm, from: -31 mm)
+
+  frame print_bed = place(box.top, at: [0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+  check min_wall >= 1 mm
+}

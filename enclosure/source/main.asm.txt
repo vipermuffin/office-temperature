@@ -11,6 +11,7 @@ assembly "Office monitor dock" {
   use sensor_plugs = part("sensor_plugs.part")
   use vin_plug = part("sensor_plugs.part", vin: 1)
   use cover = part("pod_cover.part")
+  use pi_cover = part("pi_cover.part")
   use board_screw_a = part("screw.part")
   use board_screw_b = part("screw.part")
   use cover_screw_a = part("screw.part")
@@ -21,6 +22,10 @@ assembly "Office monitor dock" {
   joint adapter_seat = fixed(dock.hdmi_port, adapter.seat, same_way: true)
   joint usb_seat = fixed(dock.usb_port, usb_lead.seat, same_way: true)
   joint power_seat = fixed(dock.power_port, power_lead.seat, same_way: true)
+
+  // The cover snaps over the Pi end. The arms push it up 0.2 mm, until its hooks catch the deck.
+  joint cover_snap = fixed(dock.origin, pi_cover.seat, same_way: true, offset_a: place(origin: [0, 0, 0.2 mm], z: [0, 0, 1]))
+  fit arm_press = pinched(pi_cover, pi, by: 0.5 mm)
 
   // The pod lifts straight up off its post.
   joint pod_lift = prismatic(dock.pod_seat, stand.origin, same_way: true, limit: 0..40 mm, at: 0 mm)

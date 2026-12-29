@@ -106,7 +106,7 @@
    "at": [
     0,
     0,
-    "pi.zmax"
+    "pi_cover.zmax"
    ],
    "opacity": 0.55,
    "shapes": [
