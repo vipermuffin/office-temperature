@@ -1,12 +1,12 @@
 # Handoff: office temperature and humidity monitor
 
-Written 2026-12-26, at the end of the session that designed and built the first version. Updated the same day with the enclosure design.
+Written 2026-12-26, at the end of the session that designed and built the first version. Updated the same day with the enclosure design, and on 2026-12-28 after the owner assembled the unit.
 
 ## Where things stand
 
-The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 252 tests pass. **It has only run on the Mac with a simulated sensor, never on a Pi.** The owner has run the simulated version on the Mac and is happy with it. The owner then asked for a dew point graph (D16 to D19, H8), which is built and tested on the Mac. The SD card has not been prepared yet.
+**The unit is assembled and running on the Pi.** On 2026-12-28 the owner reported that everything looks nice and seems to be working as expected. `setup.sh` ran and the Pi restarted normally afterwards. Some specific checks are still open (see [Still to check on the Pi](#still-to-check-on-the-pi)).
 
-A 3D-printed enclosure is designed but not printed. It is waiting for the owner to measure the jumper wires (see [Enclosure](#enclosure)).
+The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 252 tests passed on the Mac when the dew point graph (D16 to D19, H8) was added.
 
 | Read | For |
 |---|---|
@@ -20,24 +20,27 @@ A 3D-printed enclosure is designed but not printed. It is waiting for the owner 
 
 ## Next steps
 
-1. **Owner sets up the Pi**, following the README from "Write the SD card".
-2. **Work through the Pi checks** below and fix what they turn up.
-3. **Owner measures the jumper wires**, then adjust the enclosure if needed and print it (see [Enclosure](#enclosure)).
+1. **Owner reports back on the open checks** below. Fix what they turn up.
+2. **Record the enclosure as built**: any changes made, and the real sizes where the table below says "Not measured" or "Guess".
 
 The 65" TV is not an OLED (owner, 2026-12-26), so no burn-in protection is needed.
 
-## Not yet verified on the Pi
+## Still to check on the Pi
 
-- The Pi restarts normally after `setup.sh` edits the `/boot/firmware` line in `/etc/fstab`. This is the riskiest step; do it before there is history to lose.
-- Sensor readings at 100 kHz, and recovery after unplugging and reconnecting it.
+**Done:** `setup.sh`, including its edit to the `/boot/firmware` line in `/etc/fstab`, and a normal restart afterwards (owner, 2026-12-28).
+
+**Open.** The owner is gathering information on the first four, and on the Pi's heat (see [Enclosure](#enclosure)):
+
+- Recovery after unplugging and reconnecting the sensor.
 - Update speed with a full 8-hour graph. The three timings always logged at launch are with a nearly empty graph, so they say little. Look for later "painted screen" lines, which appear only for updates over 1 second.
+- Export, then opening the file on the Mac.
+- Whether the I2C speed had to be changed from 100 kHz.
 - How noisy the dew point line looks with the real sensor. It moves little, so sensor noise shows more than on the humidity line.
 - Readability from 15 feet, and whether the TV crops the edges.
-- Export, then opening the file on the Mac.
 - Screen shutoff (`swayidle` and `wlopm`), if used.
 - The desktop icon: whether it starts directly or asks first, and whether its picture shows.
 - Where the calendar opens in the export dialog.
-- Anything specific to Python 3.13. All tests pass on 3.9 and 3.14, but 3.13 itself has not been tried.
+- Anything specific to Python 3.13. The tests were run on 3.9 and 3.14, not 3.13.
 
 ## Enclosure
 
@@ -45,7 +48,7 @@ A desk dock that holds the Pi and keeps its heat away from the sensor. The maste
 
 **Agreed with the owner:** sits on a desk or shelf, detachable sensor pod, 150 mm (6 in) jumper wires, M2.5 screws, printed on a Bambu Lab P1S. The Si7021 is the old board with two mounting holes.
 
-**Three printed parts**, about 50 g of PETG in total, meant to print without supports:
+**Three printed parts**, about 50 g of PETG in total, designed to print without supports:
 
 - **Dock** (flat side down): the Adafruit 3252 Pi case tips under a hook at one end and snaps under a springy finger at the other. The HDMI adapter and both USB leads are held by cable ties. The SD card stays reachable.
 - **Pod base** (flat side down): holds the sensor board upright and lifts off a post on the dock.
@@ -67,14 +70,9 @@ A desk dock that holds the Pi and keeps its heat away from the sensor. The maste
 | Twisted pair | 2.6 mm thick | **Guess** |
 | Port height in the Pi case, USB plug sizes | | **Guess** |
 
-**Before printing,** the owner measures the jumpers: twisted length tip to tip, thickness of one twisted pair, and length of one plug end. Slack is only about 10 mm. The twisted length must be at least about 130 mm, and 140 mm or more is comfortable. If it is too short, shorten the arm (which brings the sensor closer to the Pi) or use longer jumpers.
+**Assembled by 2026-12-28.** The owner has not yet said whether anything was changed from the design, or given the jumper wire measurements. For any reprint: slack is only about 10 mm, and the twisted length must be at least about 130 mm (140 mm or more is comfortable).
 
-**Print the dock first** as a fit test. Nothing has been printed, so check:
-
-- The Pi case snaps in without forcing the finger.
-- The HDMI adapter lines up with the Pi's port.
-- The holders grip the wire pairs.
-- Once running, whether the Pi's heat shows in the reading. This needs longer jumpers, to compare with the pod farther away.
+**Still to check:** whether the Pi's heat shows in the reading. Compare with a trusted thermometer once both have settled, or use longer jumpers to compare with the pod farther away.
 
 ## How the owner wants to work
 
