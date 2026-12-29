@@ -4,7 +4,7 @@ Written 2026-12-26, at the end of the session that designed and built the first 
 
 ## Where things stand
 
-**The unit is assembled and running on the Pi.** On 2026-12-28 the owner reported that everything looks nice and seems to be working as expected. `setup.sh` ran and the Pi restarted normally afterwards. Some specific checks are still open (see [Still to check on the Pi](#still-to-check-on-the-pi)).
+**The unit is assembled and running on the Pi.** On 2026-12-28 the owner reported that everything looks nice and seems to be working as expected. `setup.sh` ran and the Pi restarted normally afterwards. The Pi cover is designed but not printed. What is left is in [Open items](#open-items).
 
 The app, SD card scripts and README are written, reviewed and committed on `main` (local repo, no remote). All 252 tests passed on the Mac when the dew point graph (D16 to D19, H8) was added.
 
@@ -20,28 +20,48 @@ The app, SD card scripts and README are written, reviewed and committed on `main
 
 ## Next steps
 
-1. **Owner reports back on the open checks** below. Fix what they turn up.
-2. **Owner prints the Pi cover** from `enclosure/print/pi-cover.3mf` (see [Pi cover](#pi-cover)).
-3. **Record the enclosure as built**: any changes made, and the real sizes where the table below says "Not measured" or "Guess".
+The owner is running the unit overnight and printing the Pi cover, then will start a new session with the answers.
+
+1. **Go through [Open items](#open-items) with the owner.** Record each answer here and fix what they turn up.
+2. **Record the enclosure as built**: the real sizes where the tables below say "Not measured" or "Guess".
 
 The 65" TV is not an OLED (owner, 2026-12-26), so no burn-in protection is needed.
 
-## Still to check on the Pi
+## Open items
 
-**Done:** `setup.sh`, including its edit to the `/boot/firmware` line in `/etc/fstab`, and a normal restart afterwards (owner, 2026-12-28).
+**Already done:** `setup.sh`, including its edit to the `/boot/firmware` line in `/etc/fstab`, and a normal restart afterwards (owner, 2026-12-28).
 
-**Open.** The owner is gathering information on the first four, and on the Pi's heat (see [Enclosure](#enclosure)):
+### After the overnight run, before fitting the cover
 
-- Recovery after unplugging and reconnecting the sensor.
-- Update speed with a full 8-hour graph. The three timings always logged at launch are with a nearly empty graph, so they say little. Look for later "painted screen" lines, which appear only for updates over 1 second.
-- Export, then opening the file on the Mac.
-- Whether the I2C speed had to be changed from 100 kHz.
-- How noisy the dew point line looks with the real sensor. It moves little, so sensor noise shows more than on the humidity line.
-- Readability from 15 feet, and whether the TV crops the edges.
-- Screen shutoff (`swayidle` and `wlopm`), if used.
-- The desktop icon: whether it starts directly or asks first, and whether its picture shows.
-- Where the calendar opens in the export dialog.
-- Anything specific to Python 3.13. The tests were run on 3.9 and 3.14, not 3.13.
+Commands run in Terminal on the Pi.
+
+| # | Question | How to check |
+|---|---|---|
+| 1 | Does the screen still update promptly with a full 8-hour graph? | `grep "painted screen" ~/office-monitor/monitor.log`. The first three lines after each launch are with a nearly empty graph, so they say little. Later lines appear only for updates over 1 second, at most once an hour. None is good; times near 10 seconds are a problem. |
+| 2 | Are there bad sensor reads? Was the I2C speed changed from 100 kHz? | `grep -i retries ~/office-monitor/monitor.log`. A count that keeps climbing is a problem (see the README). |
+| 3 | How noisy does the dew point line look? | Look at the 8-hour graph. It moves little, so sensor noise shows more than on the humidity line. |
+| 4 | Does the reading agree with a trusted thermometer? | Put it beside the sensor pod and let both settle. Write down both temperatures, as the baseline for the cover. |
+| 5 | Do readings resume after the sensor is disconnected? | Pull only the yellow SCL wire off the sensor for about a minute, then put it back. |
+| 6 | Does an export open properly on the Mac? Where does the calendar open in the export dialog? | Follow "Exporting records" in the README. |
+
+### Once the Pi cover is printed
+
+| # | Question | How to check |
+|---|---|---|
+| 7 | Does it fit? | All five hooks click, no wire is pinched, and the cable tie heads clear it. Tie heads were not in the model. |
+| 8 | Do the hooks clear the desk? | With the 3.25 mm feet on, the dock should sit flat without rocking. If the hooks touch, stack two feet. |
+| 9 | Do the snaps and arms feel right? | The Pi case should no longer be loose, and the cover should come off by hand, front edge first. |
+| 10 | Does the cover change the temperature reading? | Repeat item 4 with the cover on, after a few hours. Compare the difference from the thermometer, not the temperatures themselves, since the room changes. |
+
+### Whenever convenient
+
+| # | Question |
+|---|---|
+| 11 | Can it be read from 15 feet, and does the TV crop the edges? |
+| 12 | Does the desktop icon start the app directly or ask first, and does its picture show? |
+| 13 | Does screen shutoff work (`swayidle` and `wlopm`), if used? |
+| 14 | Has anything failed that could be specific to Python 3.13? The tests were run on 3.9 and 3.14, not 3.13. |
+| 15 | How long are the twisted jumper wires tip to tip, how thick is one twisted pair, and how long is one plug end? Needed only for a reprint of the dock. |
 
 ## Enclosure
 
@@ -73,7 +93,7 @@ A desk dock that holds the Pi and keeps its heat away from the sensor. The maste
 
 **Assembled by 2026-12-28.** The dock was printed as designed and everything fits, though the Pi case sits slightly loose (owner, 2026-12-28). The owner has not given the jumper wire measurements. For any reprint: slack is only about 10 mm, and the twisted length must be at least about 130 mm (140 mm or more is comfortable).
 
-**Still to check:** whether the Pi's heat shows in the reading. Compare with a trusted thermometer once both have settled, or use longer jumpers to compare with the pod farther away.
+Whether the Pi's heat shows in the reading is still open (items 4 and 10). If it seems to, longer jumpers would allow a comparison with the pod farther away.
 
 ### Pi cover
 
@@ -85,7 +105,7 @@ Designed on 2026-12-28 and **not printed yet**. A vented cover that snaps over t
 - Two sprung arms press lightly on the case's back rim, to take up the looseness.
 - The roof vents are kept away from the sensor. The side facing the sensor is solid except for the wire slot, a gap above the sensor arm and thin slits beside the hooks.
 - Simulated on the computer, not measured: about 14 N to push on and 19 N to pull off, or 11 N on a loose print. Each arm presses with under 1 N, and less as the plastic relaxes over the years.
-- Not simulated: whether the cover changes the temperature reading. Compare readings with it on and off.
+- Not simulated: whether the cover changes the temperature reading (item 10).
 
 **Sizes it was set to** (owner, 2026-12-28):
 
