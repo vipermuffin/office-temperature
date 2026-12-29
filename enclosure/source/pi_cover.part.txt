@@ -7,9 +7,9 @@ part "Pi cover" {
 
   use dock = part("dock.part")
 
-  // rough: an estimate that leaves about 10 mm for the wires to bend above their plugs. Measure from the deck's flat top.
-  param wire_h = 35 mm in 26..45 mm "Wire height above the deck"
-  // rough: typical HDMI plug and lead sizes, not measured.
+  // why: the user measured the wires 24 mm above the Pi, taken as above its case, which is 40.2 mm above the deck.
+  param wire_h = 41 mm in 26..45 mm "Wire height above the deck"
+  // why: the user checked the HDMI plug and lead sizes and they fit.
   param plug_w = 22 mm in 16..28 mm "HDMI plug width"
   param plug_h = 12 mm in 8..18 mm "HDMI plug height"
   param lead_d = 4.4 mm in 3..7 mm "USB and power lead thickness"
@@ -21,7 +21,7 @@ part "Pi cover" {
   param grip = 1.3 mm in 1..1.8 mm "Snap hook reach"
   // why: the user's Pi case sits slightly loose, so the arms press on it lightly.
   param press = 0.65 mm in 0.3..1.2 mm "Arm squeeze on the Pi case"
-  param arm_t = 1.8 mm in 1.4..3 mm "Arm thickness"
+  param arm_t = 2.2 mm in 1.4..3 mm "Arm thickness"
 
   // The deck's edges, as the dock was printed.
   let half_x = dock.case_l / 2 + 5 mm

@@ -21,7 +21,7 @@ The app, SD card scripts and README are written, reviewed and committed on `main
 ## Next steps
 
 1. **Owner reports back on the open checks** below. Fix what they turn up.
-2. **Owner checks three sizes, then prints the Pi cover** (see [Pi cover](#pi-cover)).
+2. **Owner prints the Pi cover** from `enclosure/print/pi-cover.3mf` (see [Pi cover](#pi-cover)).
 3. **Record the enclosure as built**: any changes made, and the real sizes where the table below says "Not measured" or "Guess".
 
 The 65" TV is not an OLED (owner, 2026-12-26), so no burn-in protection is needed.
@@ -77,23 +77,23 @@ A desk dock that holds the Pi and keeps its heat away from the sensor. The maste
 
 ### Pi cover
 
-Designed on 2026-12-28 and **not printed yet**. A vented cover that snaps over the Pi end of the dock as already printed, about 46 g of PETG, printed roof down without supports.
+Designed on 2026-12-28 and **not printed yet**. A vented cover that snaps over the Pi end of the dock as already printed, about 51 g of PETG, printed roof down without supports.
 
 **Agreed with the owner:** cover the whole Pi end, with vents; keep the cable ties; arms hold only the Pi case, not the cords.
 
 - Five hooks catch the deck's bottom edge and reach 2 mm below it. The owner is adding 3.25 mm rubber feet. In their 1 mm recesses they lift the dock about 2.25 mm, which is just enough. Two stacked feet would give more room.
 - Two sprung arms press lightly on the case's back rim, to take up the looseness.
 - The roof vents are kept away from the sensor. The side facing the sensor is solid except for the wire slot, a gap above the sensor arm and thin slits beside the hooks.
-- Simulated on the computer, not measured: about 15 N to push on and 20 N to pull off, or 11 N on a loose print. Each arm presses with under 1 N, and less as the plastic relaxes over the years.
+- Simulated on the computer, not measured: about 14 N to push on and 19 N to pull off, or 11 N on a loose print. Each arm presses with under 1 N, and less as the plastic relaxes over the years.
 - Not simulated: whether the cover changes the temperature reading. Compare readings with it on and off.
 
-**Check before printing.** These are estimates, set as sizes in the Pi cover part:
+**Sizes it was set to** (owner, 2026-12-28):
 
-| Size | Estimate |
-|---|---|
-| Top of the jumper wires above the deck's flat top | up to 35 mm |
-| HDMI cable plug, width x height | 22 x 12 mm (opening 25 mm wide) |
-| USB and power lead thickness | 4.4 mm (openings 6.8 mm wide) |
+| Size | Allowed | Source |
+|---|---|---|
+| Top of the jumper wires above the deck | 41 mm, plus 1 mm to the roof | Wires measured about 24 mm above the Pi. Taken as above its case, that is 40.2 mm above the deck. |
+| HDMI cable plug, width x height | 22 x 12 mm (opening 25 mm wide) | Checked by the owner |
+| USB and power lead thickness | 4.4 mm (openings 6.8 mm wide) | Checked by the owner |
 
 ## How the owner wants to work
 
