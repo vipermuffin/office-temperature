@@ -1,5 +1,4 @@
 """The Si7021 sensor over /dev/i2c-1, and a simulated sensor."""
-import fcntl
 import math
 import os
 import random
@@ -38,6 +37,7 @@ class _I2CDevice:
     """The raw bus connection to the sensor."""
 
     def __init__(self, path: str) -> None:
+        import fcntl  # not on Windows, where only the simulated sensor is used
         self._fd = os.open(path, os.O_RDWR)
         try:
             fcntl.ioctl(self._fd, _I2C_SLAVE, _ADDRESS)

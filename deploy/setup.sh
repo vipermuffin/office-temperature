@@ -42,14 +42,14 @@ system_change() {
 [ "$(id -u)" -ne 0 ] || die "Do not run this as root or with sudo. Run: bash /boot/firmware/office-monitor/setup.sh"
 
 if [ -z "$ROOT" ]; then
-    [ "$(uname -s)" = Linux ] || die "This script is for the Raspberry Pi. On the Mac, use deploy/prepare-card.sh."
+    [ "$(uname -s)" = Linux ] || die "This script is for the Raspberry Pi. On your computer, use deploy/prepare-card.sh."
     grep -q ' /boot/firmware ' /proc/mounts 2>/dev/null ||
         die "/boot/firmware is not mounted, so this does not look like Raspberry Pi OS. Nothing was changed."
 fi
 
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
 [ -f "$APP_DIR/office_monitor/__main__.py" ] ||
-    die "The app is not next to this script. Run prepare-card.sh on the Mac again."
+    die "The app is not next to this script. Run prepare-card.sh on your computer again."
 
 python3 -c 'import PyQt5.QtWidgets' >/dev/null 2>&1 ||
     die "Python on this Pi cannot use PyQt5. Flash the card again with 'Raspberry Pi OS (32-bit)' with desktop (not Lite), then repeat the setup."
@@ -241,7 +241,7 @@ printf "Created the 'Office Monitor' icon on the desktop and in the menu.\n"
 printf '\nSensor check:\n'
 if [ ! -e "$I2C_DEVICE" ]; then
     printf '  The sensor cannot be tried yet. Restart, then run this script again to test it.\n'
-    printf '  If it still says this, I2C is off: run prepare-card.sh on the Mac again.\n'
+    printf '  If it still says this, I2C is off: run prepare-card.sh on your computer again.\n'
 elif [ ! -r "$I2C_DEVICE" ] || [ ! -w "$I2C_DEVICE" ]; then
     printf '  The sensor cannot be tried until after a restart (no permission yet).\n'
 else

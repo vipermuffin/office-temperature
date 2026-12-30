@@ -213,7 +213,7 @@ class ExportDialog(QDialog):
                 shown = str(path.relative_to(self._app_dir))
             except ValueError:
                 shown = str(path)
-            advice = ("To copy it, shut down the Pi, then put the SD card in your Mac.\n"
+            advice = ("To copy it, shut down the Pi, then put the SD card in your computer.\n"
                       "It is on the “bootfs” drive.")
         else:
             shown = str(path)
@@ -273,7 +273,7 @@ class ExportDialog(QDialog):
             self._set_note(problem, problem=True)
         elif self._linux:
             self._set_note("%s. Saves to the SD card’s boot partition,\n"
-                           "which your Mac can read." % _records(count))
+                           "which your computer can read." % _records(count))
         else:
             self._set_note("%s. Saves to the exports folder." % _records(count))
 

@@ -1,8 +1,11 @@
 #!/bin/bash
-# Run on the Mac: copies the office monitor to a Raspberry Pi SD card and turns
-# on I2C. Safe to run again to update the app. No sudo needed.
+# Run on your computer: copies the office monitor to a Raspberry Pi SD card and
+# turns on I2C. Safe to run again to update the app. No sudo needed.
 #
 #   bash deploy/prepare-card.sh [card-folder]     (default /Volumes/bootfs)
+#
+# On Windows, run it in Git Bash and give the card's drive, such as /e for E:.
+# Not tested on Windows.
 #
 # Must run under macOS's bash 3.2.
 set -eu
@@ -26,7 +29,7 @@ CONFIG="$CARD/config.txt"
 
 # --- Checks, all before anything is written ----------------------------------
 
-[ -d "$CARD" ] || die "$CARD was not found. Put the SD card in the Mac and wait for the 'bootfs' drive to appear."
+[ -d "$CARD" ] || die "$CARD was not found. Put the SD card in the computer and wait for the 'bootfs' drive to appear. If it is somewhere else, add its path to the command (on Windows, /e for drive E:)."
 if [ ! -f "$CONFIG" ] || [ ! -f "$CARD/cmdline.txt" ] || [ ! -d "$CARD/overlays" ]; then
     die "$CARD does not look like the boot drive of a Raspberry Pi SD card (it needs config.txt, cmdline.txt and overlays). Nothing was changed."
 fi
@@ -182,8 +185,12 @@ printf 'The card is ready.\n\n'
 printf '  Copied the app to %s\n' "$APP"
 printf '  %s\n' "$settings_note"
 printf '  %s\n\n' "$i2c_note"
-printf 'Next: eject the card, for example with this command:\n\n'
-printf '  diskutil eject %q\n\n' "$CARD"
+if [ "$(uname -s)" = Darwin ]; then
+    printf 'Next: eject the card, for example with this command:\n\n'
+    printf '  diskutil eject %q\n\n' "$CARD"
+else
+    printf 'Next: eject the card safely.\n\n'
+fi
 printf 'Then put it in the Pi and start it. The first time only, open a terminal\n'
 printf 'on the Pi and run:\n\n'
 printf '  bash /boot/firmware/office-monitor/setup.sh\n'

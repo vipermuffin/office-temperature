@@ -11,7 +11,7 @@ Implements [REQUIREMENTS.md](REQUIREMENTS.md) (IDs in brackets) and the screens 
 | Pi OS | Raspberry Pi OS with desktop, 32-bit (Trixie, image dated 2026-12-25). Includes Python 3.13 and PyQt5, so nothing needs downloading on the Pi [O5]. |
 | UI | PyQt5 widgets, with the graph drawn by our own code using QPainter. No charting library. |
 | Storage | SQLite, from Python's standard library |
-| Mac | The same PyQt5 code under macOS's Python 3.9 (`/usr/bin/python3`). Code must therefore run on Python 3.9 through 3.13. An early crash under Homebrew's Python 3.14 came from a bad Python install on that Mac and is fixed. |
+| Computer | The same PyQt5 code, with a simulated sensor. Developed on a Mac with Python 3.9, so code must run on Python 3.9 through 3.13. It should also run on Windows, but that is not tested. |
 
 PyQt5 is the only dependency outside the standard library.
 
@@ -31,7 +31,7 @@ office_monitor/
   display.py      screen shutoff
 settings.ini
 deploy/
-  prepare-card.sh   run on the Mac: copies the app and enables I2C
+  prepare-card.sh   run on a computer: copies the app and enables I2C
   setup.sh          run once on the Pi
 tests/
 ```
@@ -78,7 +78,7 @@ The axis is recalculated with each reading. To avoid flicker, it changes only wh
 - Dew point is worked out once per reading and kept with it. Recalculating up to 2,880 values at every update would waste time on a Pi Zero.
 - `scales.py` applies one set of rules per measurement, so dew point uses the temperature rules without the 0-100 limit. Switching picks fresh axes instead of keeping the previous ones.
 - The choice is kept in a small file in `~/office-monitor/`, not in `settings.ini`, which only the owner edits. If it is missing or unreadable, humidity is shown. A failed save is logged and does not interrupt the app.
-- The history table and the CSV gain `dew_avg_f, dew_min_f, dew_max_f`, after the humidity columns. No real history exists yet, but the Mac's simulated database does, so an older database gets the new columns added and its old records show them blank.
+- The history table and the CSV gain `dew_avg_f, dew_min_f, dew_max_f`, after the humidity columns. No real history exists yet, but the simulated database does, so an older database gets the new columns added and its old records show them blank.
 
 ## Screen shutoff [D8]
 
@@ -109,7 +109,7 @@ Errors are logged to `~/office-monitor/monitor.log`, limited to about 1 MB. An u
 
 **First time**
 1. Flash the OS with Raspberry Pi Imager, setting the username, password and time zone.
-2. On the Mac, run `deploy/prepare-card.sh`. It checks that the card is a Pi boot partition, copies the app to it and turns on I2C in `config.txt`.
+2. On the computer, run `deploy/prepare-card.sh` (in Git Bash on Windows). It checks that the card is a Pi boot partition, copies the app to it and turns on I2C in `config.txt`.
 3. Wire the sensor to the Pi: 3.3V (pin 1), SDA (pin 3), SCL (pin 5), ground (pin 6).
 4. Start the Pi, then run `bash /boot/firmware/office-monitor/setup.sh` once and restart. It loads the I2C device module, creates the desktop icon, and makes the boot partition writable by the desktop user.
 
@@ -134,7 +134,7 @@ Shared types and function signatures are fixed by Claude before stage 1, so the 
 
 ## Verification
 
-- **On the Mac:** automated tests, screenshots of every screen at 1920x1080 compared with the mockups, a sped-up simulation of more than 8 hours, and a forced stop while records are being written.
+- **On the development computer (a Mac):** automated tests, screenshots of every screen at 1920x1080 compared with the mockups, a sped-up simulation of more than 8 hours, and a forced stop while records are being written.
 - **On the Pi (owner):** sensor readings, unplugging and reconnecting the sensor, readability on the TV, an export opened on the Mac, and responsiveness. All passed on 2026-12-29; see [HANDOFF.md](HANDOFF.md).
 
 **Drawing speed:** Qt is slow at drawing 8 hours as one long line, so the graph draws it in short joined pieces. That cut a full graph repaint on the Mac from about 37 ms to 5 ms, with every reading still drawn. On the Pi Zero, a few updates with a full graph took just over a second, well within the 10 seconds between readings. The app logs how long its first three updates take, and any later one over a second.

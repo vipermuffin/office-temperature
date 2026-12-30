@@ -1,3 +1,7 @@
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from office_monitor import sensor
@@ -185,3 +189,13 @@ def test_simulated_failure_and_recovery():
     device.failing = False
     device.read()
     device.close()
+
+
+def test_app_loads_without_fcntl():
+    """Windows has no fcntl; the simulated sensor must still work there."""
+    code = ("import sys; sys.modules['fcntl'] = None\n"
+            "import office_monitor.__main__\n"
+            "from office_monitor.sensor import SimulatedSensor\n"
+            "SimulatedSensor().read()")
+    subprocess.run([sys.executable, "-c", code], check=True,
+                   cwd=str(Path(__file__).resolve().parent.parent))

@@ -10,11 +10,13 @@ A Raspberry Pi Zero shows the office temperature, humidity and dew point on a TV
 
 - Raspberry Pi Zero with header pins
 - Si7021 sensor (Adafruit 3251) and 4 jumper wires
-- microSD card and a Mac that can read it
+- microSD card, and a computer that can read it and run Raspberry Pi Imager
 - TV, HDMI cable and a mini HDMI to HDMI adapter
 - USB power supply for the Pi
 - Optional: the [3D-printed dock](enclosure), which keeps the Pi's heat away from the sensor
 - Keyboard and mouse. The Zero has **one USB data port** (the other is power only), so use an OTG adapter with a USB hub, or a wireless set with one receiver and an OTG adapter.
+
+**Which computer?** Everything here was done on a Mac. It should also work on Windows, but that is **not tested**. On Windows, run the `bash` commands in **Git Bash**, which comes with [Git for Windows](https://gitforwindows.org).
 
 ## Wiring
 
@@ -33,7 +35,7 @@ Pin 1 is at the end of the header nearest the SD card, on the inner row. Pin 2 i
 
 ### 1. Write the SD card
 
-This erases the card. In Raspberry Pi Imager on the Mac, choose:
+This erases the card. In [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose:
 
 - Device: **Raspberry Pi Zero**
 - Operating system: **Raspberry Pi OS (32-bit)** with desktop. Not Lite, not 64-bit.
@@ -41,18 +43,23 @@ This erases the card. In Raspberry Pi Imager on the Mac, choose:
 
 ### 2. Copy the app to the card
 
-Take the card out and put it back in, so that a drive called `bootfs` appears. In Terminal, using the path to your copy of this project:
+Take the card out and put it back in, so that a drive called `bootfs` appears. If Windows offers to format another part of the card, choose **Cancel**.
+
+Open a terminal in your copy of this project and run the command for your computer.
+
+Mac:
 
 ```bash
-cd path/to/office-temperature
 bash deploy/prepare-card.sh
 ```
 
-If the card has another name, add its path at the end of the second command. When it finishes, eject the card:
+Windows, in Git Bash, if `bootfs` is drive E:
 
 ```bash
-diskutil eject /Volumes/bootfs
+bash deploy/prepare-card.sh /e
 ```
+
+If the card is somewhere else, give its path in the same way. When it finishes, eject the card.
 
 ### 3. Start the Pi
 
@@ -98,15 +105,15 @@ Then double-click **Office Monitor** on the desktop. The Pi asks what to do with
 ## Exporting records
 
 1. Click **Export…**, pick the From and To dates, then click **Export**.
-2. Shut down the Pi and put the card in the Mac.
+2. Shut down the Pi and put the card in your computer.
 3. Open the `bootfs` drive, then `office-monitor`, then `exports`.
-4. Copy the CSV file to your Mac, then eject the card.
+4. Copy the CSV file to your computer, then eject the card.
 
 Each record has the average, low and high of temperature (`temp_`), humidity (`rh_`) and dew point (`dew_`). A record appears once its 10-minute period has ended. Exporting the same dates again replaces the earlier file.
 
 ## Settings
 
-Edit `office-monitor/settings.ini`, on the Pi (in `/boot/firmware`) or with the card in the Mac. Save it, then close and reopen the app.
+Edit `office-monitor/settings.ini`, on the Pi (in `/boot/firmware`) or with the card in your computer. Save it, then close and reopen the app.
 
 | Setting | Meaning | Default |
 |---|---|---|
@@ -116,13 +123,7 @@ Edit `office-monitor/settings.ini`, on the Pi (in `/boot/firmware`) or with the 
 
 ## Updating the app
 
-Shut down the Pi, put the card in the Mac, and run:
-
-```bash
-cd path/to/office-temperature
-bash deploy/prepare-card.sh
-diskutil eject /Volumes/bootfs
-```
+Shut down the Pi, put the card in your computer, and run `prepare-card.sh` again as in [Copy the app to the card](#2-copy-the-app-to-the-card). Then eject the card.
 
 Your settings, exports and history are kept. You do not need to run setup again.
 
@@ -176,7 +177,7 @@ cd /boot/firmware/office-monitor
 PYTHONDONTWRITEBYTECODE=1 python3 -m office_monitor
 ```
 
-- **The Pi does not start after setup:** setup changes one line of `/etc/fstab` and keeps the old file as `/etc/fstab.before-office-monitor`. The Mac cannot read that part of the card, so the simple fix is to write the card again. This erases the history.
+- **The Pi does not start after setup:** setup changes one line of `/etc/fstab` and keeps the old file as `/etc/fstab.before-office-monitor`. Macs and Windows PCs cannot normally read that part of the card, so the simple fix is to write the card again. This erases the history.
 
 ## Where things are kept
 
@@ -184,37 +185,48 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m office_monitor
 |---|---|
 | App and `settings.ini` | `office-monitor/` on the boot drive (`/boot/firmware/office-monitor` on the Pi) |
 | Exports | `office-monitor/exports/` on the boot drive |
-| History | `~/office-monitor/history.db` on the Pi; the Mac cannot read this part of the card |
+| History | `~/office-monitor/history.db` on the Pi; Macs and Windows PCs cannot normally read this part of the card |
 | Graph choice | `~/office-monitor/graph.txt` on the Pi |
 | Log | `~/office-monitor/monitor.log` on the Pi |
 
 Writing the card again erases the history, so export first.
 
-## Trying it on a Mac
+## Trying it without a Pi
 
-Use Apple's `/usr/bin/python3`. Homebrew's Python 3.14 also works, but only if you write `--speed=60` with the equals sign: with a space, macOS takes the `60` for a file to open and the app crashes.
+The app runs on a computer with a simulated sensor. You need Python 3.9 or later. Run these in your copy of this project.
+
+Mac:
 
 ```bash
-cd path/to/office-temperature
-/usr/bin/python3 -m venv .venv
+python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install PyQt5 pytest
 .venv/bin/python -m office_monitor --simulate
 ```
 
-To run the simulated clock 60 times faster:
+Windows, in Command Prompt or PowerShell (not tested):
 
-```bash
-.venv/bin/python -m office_monitor --simulate --speed=60
+```text
+py -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install PyQt5 pytest
+.venv\Scripts\python -m office_monitor --simulate
 ```
 
-Simulated history is kept in `~/office-monitor/simulated`, and simulated exports in `exports/simulated` in the project.
+Add `--speed=60` to run the simulated clock 60 times faster. Keep the equals sign: with a space, macOS can take the `60` for a file to open, and the app crashes.
+
+Simulated history is kept in `office-monitor/simulated` in your home folder, and simulated exports in `exports/simulated` in the project.
 
 ## Running the tests
 
 ```bash
-cd path/to/office-temperature
 .venv/bin/python -m pytest -q
 ```
 
+The tests are written for a Mac. On Windows, expect the ones for the card and setup scripts to fail, because they need `/bin/bash`.
+
 The design is in [DESIGN.md](DESIGN.md) and the requirements in [REQUIREMENTS.md](REQUIREMENTS.md).
+
+## License
+
+[MIT](LICENSE). PyQt5, which the app uses but does not include, has its own license (GPL v3 or commercial).
