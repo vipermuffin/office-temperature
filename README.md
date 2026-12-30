@@ -4,7 +4,7 @@ A Raspberry Pi Zero shows the office temperature, humidity and dew point on a TV
 
 ![The monitor after a full day](docs/screenshots/full-day.png)
 
-**Status:** tested on a Mac with a simulated sensor. It has **not yet been run on a Pi**, so treat the first setup as a trial run.
+**Status:** finished and in use on a Pi Zero with a 65" TV. Its readings were within a few tenths of a °F of a trusted thermometer.
 
 ## What you need
 
@@ -13,6 +13,7 @@ A Raspberry Pi Zero shows the office temperature, humidity and dew point on a TV
 - microSD card and a Mac that can read it
 - TV, HDMI cable and a mini HDMI to HDMI adapter
 - USB power supply for the Pi
+- Optional: the [3D-printed dock](enclosure), which keeps the Pi's heat away from the sensor
 - Keyboard and mouse. The Zero has **one USB data port** (the other is power only), so use an OTG adapter with a USB hub, or a wireless set with one receiver and an OTG adapter.
 
 ## Wiring
@@ -40,10 +41,10 @@ This erases the card. In Raspberry Pi Imager on the Mac, choose:
 
 ### 2. Copy the app to the card
 
-Take the card out and put it back in, so that a drive called `bootfs` appears. In Terminal:
+Take the card out and put it back in, so that a drive called `bootfs` appears. In Terminal, using the path to your copy of this project:
 
 ```bash
-cd /Volumes/FastData/projects/office-temperature
+cd path/to/office-temperature
 bash deploy/prepare-card.sh
 ```
 
@@ -87,7 +88,7 @@ The Pi has no clock that runs while it is unpowered. **After a power loss, set t
 sudo date -s "2027-03-01 09:00"
 ```
 
-Then double-click **Office Monitor** on the desktop. If the Pi asks what to do with the file, choose **Execute**. The app does not start by itself.
+Then double-click **Office Monitor** on the desktop. The Pi asks what to do with the file; choose **Execute**. The app does not start by itself.
 
 - The graph starts empty each time and grows to 8 hours.
 - **Graph dew point** switches the graph from humidity to dew point, and the two values trade places. Click **Graph humidity** to switch back. The app remembers your choice.
@@ -118,7 +119,7 @@ Edit `office-monitor/settings.ini`, on the Pi (in `/boot/firmware`) or with the 
 Shut down the Pi, put the card in the Mac, and run:
 
 ```bash
-cd /Volumes/FastData/projects/office-temperature
+cd path/to/office-temperature
 bash deploy/prepare-card.sh
 diskutil eject /Volumes/bootfs
 ```
@@ -194,7 +195,7 @@ Writing the card again erases the history, so export first.
 Use Apple's `/usr/bin/python3`. Homebrew's Python 3.14 also works, but only if you write `--speed=60` with the equals sign: with a space, macOS takes the `60` for a file to open and the app crashes.
 
 ```bash
-cd /Volumes/FastData/projects/office-temperature
+cd path/to/office-temperature
 /usr/bin/python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install PyQt5 pytest
@@ -212,7 +213,7 @@ Simulated history is kept in `~/office-monitor/simulated`, and simulated exports
 ## Running the tests
 
 ```bash
-cd /Volumes/FastData/projects/office-temperature
+cd path/to/office-temperature
 .venv/bin/python -m pytest -q
 ```
 

@@ -11,7 +11,7 @@ Implements [REQUIREMENTS.md](REQUIREMENTS.md) (IDs in brackets) and the screens 
 | Pi OS | Raspberry Pi OS with desktop, 32-bit (Trixie, image dated 2026-12-25). Includes Python 3.13 and PyQt5, so nothing needs downloading on the Pi [O5]. |
 | UI | PyQt5 widgets, with the graph drawn by our own code using QPainter. No charting library. |
 | Storage | SQLite, from Python's standard library |
-| Mac | The same PyQt5 code under macOS's Python 3.9 (`/usr/bin/python3`). PyQt5 crashes under Homebrew's Python 3.14 on this Mac. Code must therefore run on Python 3.9 through 3.13. |
+| Mac | The same PyQt5 code under macOS's Python 3.9 (`/usr/bin/python3`). Code must therefore run on Python 3.9 through 3.13. An early crash under Homebrew's Python 3.14 came from a bad Python install on that Mac and is fixed. |
 
 PyQt5 is the only dependency outside the standard library.
 
@@ -135,6 +135,6 @@ Shared types and function signatures are fixed by Claude before stage 1, so the 
 ## Verification
 
 - **On the Mac:** automated tests, screenshots of every screen at 1920x1080 compared with the mockups, a sped-up simulation of more than 8 hours, and a forced stop while records are being written.
-- **On the Pi (owner):** sensor readings, unplugging and reconnecting the sensor, readability on the TV, an export opened on the Mac, and responsiveness.
+- **On the Pi (owner):** sensor readings, unplugging and reconnecting the sensor, readability on the TV, an export opened on the Mac, and responsiveness. All passed on 2026-12-29; see [HANDOFF.md](HANDOFF.md).
 
-**Drawing speed:** Qt is slow at drawing 8 hours as one long line, so the graph draws it in short joined pieces. That cut a full graph repaint on the Mac from about 37 ms to 5 ms, with every reading still drawn. The speed on the Pi Zero is not yet proven. The app logs how long its first three updates take, and any later one over a second.
+**Drawing speed:** Qt is slow at drawing 8 hours as one long line, so the graph draws it in short joined pieces. That cut a full graph repaint on the Mac from about 37 ms to 5 ms, with every reading still drawn. On the Pi Zero, a few updates with a full graph took just over a second, well within the 10 seconds between readings. The app logs how long its first three updates take, and any later one over a second.
